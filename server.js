@@ -82,6 +82,17 @@ function readDatabase() {
             if (!parsed.menu.some(m => m.name === s.name)) parsed.menu.push(s);
           });
         }
+        const requiredMenuAdditions = [
+          { id: 'gk_25', name: 'Vú Sữa Dừa Dầm', category: 'YAOURT', price: 25000 },
+          { id: 'tea_21', name: 'Trà Nho', category: 'TEA', price: 25000 },
+          { id: 'gk_26', name: 'Sâm Dứa Sữa', category: 'YAOURT', price: 25000 },
+          { id: 'tea_22', name: 'Trà Lựu Đỏ', category: 'TEA', price: 25000 }
+        ];
+        requiredMenuAdditions.forEach(item => {
+          if (!parsed.menu.some(m => m.name && m.name.toLowerCase() === item.name.toLowerCase())) {
+            parsed.menu.push(item);
+          }
+        });
       }
       return parsed;
     }
@@ -822,6 +833,17 @@ const server = http.createServer((req, res) => {
               if (!cleanMenu.some(m => m.name === s.name)) cleanMenu.push(s);
             });
           }
+          const requiredMenuAdditions = [
+            { id: 'gk_25', name: 'Vú Sữa Dừa Dầm', category: 'YAOURT', price: 25000 },
+            { id: 'tea_21', name: 'Trà Nho', category: 'TEA', price: 25000 },
+            { id: 'gk_26', name: 'Sâm Dứa Sữa', category: 'YAOURT', price: 25000 },
+            { id: 'tea_22', name: 'Trà Lựu Đỏ', category: 'TEA', price: 25000 }
+          ];
+          requiredMenuAdditions.forEach(item => {
+            if (!cleanMenu.some(m => m.name && m.name.toLowerCase() === item.name.toLowerCase())) {
+              cleanMenu.push(item);
+            }
+          });
           db.menu = cleanMenu;
         }
         if (payload.toppings) db.toppings = payload.toppings;

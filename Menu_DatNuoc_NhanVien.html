@@ -547,6 +547,7 @@
           appData.favorites = data.favorites || {};
           appData.ordersData = data.ordersData || {};
           if (data.memberAliases) appData.memberAliases = Object.assign({}, appData.memberAliases, data.memberAliases);
+          try { localStorage.setItem(STORAGE_KEY_MENU, JSON.stringify(appData.menu)); } catch (err) {}
           console.log('[LAN Server] Đã kết nối với máy chủ nội bộ!');
           return;
         }
@@ -560,6 +561,17 @@
 
       const savedMenu = localStorage.getItem(STORAGE_KEY_MENU);
       if (savedMenu) appData.menu = JSON.parse(savedMenu);
+      const requiredNewDrinks = [
+        { id: 'gk_25', name: 'Vú Sữa Dừa Dầm', category: 'YAOURT', price: 25000 },
+        { id: 'tea_21', name: 'Trà Nho', category: 'TEA', price: 25000 },
+        { id: 'gk_26', name: 'Sâm Dứa Sữa', category: 'YAOURT', price: 25000 },
+        { id: 'tea_22', name: 'Trà Lựu Đỏ', category: 'TEA', price: 25000 }
+      ];
+      requiredNewDrinks.forEach(nd => {
+        if (!appData.menu.some(m => (m.name || '').toLowerCase() === nd.name.toLowerCase())) {
+          appData.menu.push(nd);
+        }
+      });
 
       const savedToppings = localStorage.getItem(STORAGE_KEY_TOPPINGS);
       if (savedToppings) appData.toppings = JSON.parse(savedToppings);

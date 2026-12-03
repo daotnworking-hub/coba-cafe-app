@@ -4664,6 +4664,8 @@
       { id: 'tea_18', name: 'Nhài Dừa Kem Hạt Dẻ Cười', category: 'TEA', price: 30000 },
       { id: 'tea_19', name: 'Trà Nhài Kem Hạt Dẻ Cười', category: 'TEA', price: 30000 },
       { id: 'tea_20', name: 'Trà đường', category: 'TEA', price: 10000 },
+      { id: 'tea_21', name: 'Trà Nho', category: 'TEA', price: 25000 },
+      { id: 'tea_22', name: 'Trà Lựu Đỏ', category: 'TEA', price: 25000 },
 
       // --- NƯỚC DỪA & GIẢI KHÁT & YAOURT ---
       { id: 'gk_1', name: 'Dừa Tươi Long Nhãn (700ml)', category: 'YAOURT', price: 20000 },
@@ -4693,6 +4695,8 @@
       { id: 'gk_21', name: 'Yaourt Đá', category: 'YAOURT', price: 15000 },
       { id: 'gk_22', name: 'Yaourt Đào', category: 'YAOURT', price: 20000 },
       { id: 'gk_23', name: 'Yaourt Dâu', category: 'YAOURT', price: 20000 },
+      { id: 'gk_25', name: 'Vú Sữa Dừa Dầm', category: 'YAOURT', price: 25000 },
+      { id: 'gk_26', name: 'Sâm Dứa Sữa', category: 'YAOURT', price: 25000 },
 
       // --- NƯỚC ÉP & SINH TỐ ---
       { id: 'ep_1', name: 'Nước ép Thơm', category: 'NUOC_EP', price: 18000 },
@@ -4944,7 +4948,11 @@
         { id: 'gk_18', name: 'Soda Bạc Hà', category: 'YAOURT', price: 20000 },
         { id: 'gk_18_dao', name: 'Soda Đào', category: 'YAOURT', price: 20000 },
         { id: 'gk_18_vietquat', name: 'Soda Việt Quất', category: 'YAOURT', price: 20000 },
-        { id: 'gk_18_blue', name: 'Soda Blue', category: 'YAOURT', price: 20000 }
+        { id: 'gk_18_blue', name: 'Soda Blue', category: 'YAOURT', price: 20000 },
+        { id: 'gk_25', name: 'Vú Sữa Dừa Dầm', category: 'YAOURT', price: 25000 },
+        { id: 'tea_21', name: 'Trà Nho', category: 'TEA', price: 25000 },
+        { id: 'gk_26', name: 'Sâm Dứa Sữa', category: 'YAOURT', price: 25000 },
+        { id: 'tea_22', name: 'Trà Lựu Đỏ', category: 'TEA', price: 25000 }
       ];
       sodaFlavors.forEach(sf => {
         if (!appState.menu.some(m => m.name.toLowerCase() === sf.name.toLowerCase())) {
