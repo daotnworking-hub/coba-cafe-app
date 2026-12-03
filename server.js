@@ -86,7 +86,9 @@ function readDatabase() {
           { id: 'gk_25', name: 'Vú Sữa Dừa Dầm', category: 'YAOURT', price: 25000 },
           { id: 'tea_21', name: 'Trà Nho', category: 'TEA', price: 25000 },
           { id: 'gk_26', name: 'Sâm Dứa Sữa', category: 'YAOURT', price: 25000 },
-          { id: 'tea_22', name: 'Trà Lựu Đỏ', category: 'TEA', price: 25000 }
+          { id: 'tea_22', name: 'Trà Lựu Đỏ', category: 'TEA', price: 25000 },
+          { id: 'cf_16', name: 'Cafe Sữa Lon 500ml', category: 'CAFE', price: 22000 },
+          { id: 'cf_17', name: 'Cafe Sữa Lon 700ml', category: 'CAFE', price: 28000 }
         ];
         requiredMenuAdditions.forEach(item => {
           if (!parsed.menu.some(m => m.name && m.name.toLowerCase() === item.name.toLowerCase())) {
@@ -837,7 +839,9 @@ const server = http.createServer((req, res) => {
             { id: 'gk_25', name: 'Vú Sữa Dừa Dầm', category: 'YAOURT', price: 25000 },
             { id: 'tea_21', name: 'Trà Nho', category: 'TEA', price: 25000 },
             { id: 'gk_26', name: 'Sâm Dứa Sữa', category: 'YAOURT', price: 25000 },
-            { id: 'tea_22', name: 'Trà Lựu Đỏ', category: 'TEA', price: 25000 }
+            { id: 'tea_22', name: 'Trà Lựu Đỏ', category: 'TEA', price: 25000 },
+            { id: 'cf_16', name: 'Cafe Sữa Lon 500ml', category: 'CAFE', price: 22000 },
+            { id: 'cf_17', name: 'Cafe Sữa Lon 700ml', category: 'CAFE', price: 28000 }
           ];
           requiredMenuAdditions.forEach(item => {
             if (!cleanMenu.some(m => m.name && m.name.toLowerCase() === item.name.toLowerCase())) {

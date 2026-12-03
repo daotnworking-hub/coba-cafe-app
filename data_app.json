@@ -116,6 +116,18 @@
       "price": 30000
     },
     {
+      "id": "cf_16",
+      "name": "Cafe Sữa Lon 500ml",
+      "category": "CAFE",
+      "price": 22000
+    },
+    {
+      "id": "cf_17",
+      "name": "Cafe Sữa Lon 700ml",
+      "category": "CAFE",
+      "price": 28000
+    },
+    {
       "id": "ts_1",
       "name": "Trà Sữa Khoai Môn Dẻo",
       "category": "TRA_SUA",
@@ -4947,7 +4959,7 @@
       "Đạo": true
     }
   },
-  "dataVersion": 1796264815782,
+  "dataVersion": 1796265053390,
   "deletedItemIds": [
     "ord_1792030096343_ugxl",
     "ord_1792030105292_q4kh",
