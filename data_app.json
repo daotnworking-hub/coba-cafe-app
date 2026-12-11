@@ -116,18 +116,6 @@
       "price": 30000
     },
     {
-      "id": "cf_16",
-      "name": "Cafe Sữa Lon 500ml",
-      "category": "CAFE",
-      "price": 22000
-    },
-    {
-      "id": "cf_17",
-      "name": "Cafe Sữa Lon 700ml",
-      "category": "CAFE",
-      "price": 28000
-    },
-    {
       "id": "ts_1",
       "name": "Trà Sữa Khoai Môn Dẻo",
       "category": "TRA_SUA",
@@ -738,6 +726,18 @@
       "name": "Trà Lựu Đỏ",
       "category": "TEA",
       "price": 25000
+    },
+    {
+      "id": "cf_16",
+      "name": "Cafe Sữa Lon 500ml",
+      "category": "CAFE",
+      "price": 22000
+    },
+    {
+      "id": "cf_17",
+      "name": "Cafe Sữa Lon 700ml",
+      "category": "CAFE",
+      "price": 28000
     }
   ],
   "toppings": [
@@ -4651,7 +4651,10 @@
         "paid": false,
         "days": {
           "1": 18000,
-          "3": 18000
+          "3": 18000,
+          "8": 18000,
+          "9": 18000,
+          "11": 18000
         },
         "items": {
           "1": [
@@ -4683,13 +4686,59 @@
               "createdAt": "2026-12-03T01:51:09.191Z",
               "updatedAt": 1796262669191
             }
+          ],
+          "8": [
+            {
+              "id": "ord_net_1796696240286_eemd",
+              "name": "Cf sữa đá",
+              "basePrice": 18000,
+              "toppings": [],
+              "toppingsPrice": 0,
+              "singlePrice": 18000,
+              "qty": 1,
+              "note": "Ít sữa, nhiều CF",
+              "total": 18000,
+              "createdAt": "2026-12-08T02:17:20.286Z",
+              "updatedAt": 1796696240286
+            }
+          ],
+          "9": [
+            {
+              "id": "ord_net_1796782317679_6zfy",
+              "name": "Cf sữa đá",
+              "basePrice": 18000,
+              "toppings": [],
+              "toppingsPrice": 0,
+              "singlePrice": 18000,
+              "qty": 1,
+              "note": "Ít sữa, nhiều CF",
+              "total": 18000,
+              "createdAt": "2026-12-09T02:11:57.679Z",
+              "updatedAt": 1796782317679
+            }
+          ],
+          "11": [
+            {
+              "id": "ord_20261211_aduy_1",
+              "name": "Cf sữa đá",
+              "basePrice": 18000,
+              "toppings": [],
+              "toppingsPrice": 0,
+              "singlePrice": 18000,
+              "qty": 1,
+              "note": "Ít sữa",
+              "total": 18000,
+              "createdAt": "2026-12-11T06:30:40.602873Z",
+              "updatedAt": 1796970640602
+            }
           ]
         }
       },
       "Ngân Mập": {
         "paid": false,
         "days": {
-          "1": 12000
+          "1": 12000,
+          "7": 18000
         },
         "items": {
           "1": [
@@ -4705,6 +4754,21 @@
               "total": 12000,
               "createdAt": "2026-12-01T02:10:54.456Z"
             }
+          ],
+          "7": [
+            {
+              "id": "ord_net_1796610734068_50bn",
+              "name": "Cf sữa đá",
+              "basePrice": 18000,
+              "toppings": [],
+              "toppingsPrice": 0,
+              "singlePrice": 18000,
+              "qty": 1,
+              "note": "",
+              "total": 18000,
+              "createdAt": "2026-12-07T02:32:14.069Z",
+              "updatedAt": 1796610734069
+            }
           ]
         }
       },
@@ -4712,7 +4776,8 @@
         "paid": false,
         "days": {
           "1": 25000,
-          "3": 18000
+          "3": 18000,
+          "7": 20000
         },
         "items": {
           "1": [
@@ -4744,6 +4809,21 @@
               "createdAt": "2026-12-03T01:51:59.819Z",
               "updatedAt": 1796262719819
             }
+          ],
+          "7": [
+            {
+              "id": "ord_net_1796609471569_uey2",
+              "name": "Sữa tươi cf",
+              "basePrice": 20000,
+              "toppings": [],
+              "toppingsPrice": 0,
+              "singlePrice": 20000,
+              "qty": 1,
+              "note": "Bình thường, Bth",
+              "total": 20000,
+              "createdAt": "2026-12-07T02:11:11.569Z",
+              "updatedAt": 1796609471569
+            }
           ]
         }
       },
@@ -4774,7 +4854,10 @@
         "paid": false,
         "days": {
           "1": 25000,
-          "3": 25000
+          "3": 25000,
+          "7": 25000,
+          "8": 20000,
+          "9": 20000
         },
         "items": {
           "1": [
@@ -4805,13 +4888,60 @@
               "total": 25000,
               "createdAt": "2026-12-03T02:06:53.303Z"
             }
+          ],
+          "7": [
+            {
+              "id": "ord_1796610728368_zl4p",
+              "name": "Latte Cacao Cafe",
+              "basePrice": 25000,
+              "toppings": [],
+              "toppingsPrice": 0,
+              "singlePrice": 25000,
+              "qty": 1,
+              "note": "Ngọt",
+              "total": 25000,
+              "createdAt": "2026-12-07T02:32:08.368Z"
+            }
+          ],
+          "8": [
+            {
+              "id": "ord_1796697446151_zwbl",
+              "name": "Sữa tươi cf",
+              "basePrice": 20000,
+              "toppings": [],
+              "toppingsPrice": 0,
+              "singlePrice": 20000,
+              "qty": 1,
+              "note": "",
+              "total": 20000,
+              "createdAt": "2026-12-08T02:37:26.151Z"
+            }
+          ],
+          "9": [
+            {
+              "id": "ord_1796781470468_ht7a",
+              "name": "Sữa tươi cf",
+              "basePrice": 20000,
+              "toppings": [],
+              "toppingsPrice": 0,
+              "singlePrice": 20000,
+              "qty": 1,
+              "note": "ngọt",
+              "total": 20000,
+              "createdAt": "2026-12-09T01:57:50.468Z",
+              "updatedAt": 1796781482228
+            }
           ]
         }
       },
       "C.Chou": {
         "paid": false,
         "days": {
-          "1": 25000
+          "1": 25000,
+          "7": 18000,
+          "8": 18000,
+          "9": 18000,
+          "11": 30000
         },
         "items": {
           "1": [
@@ -4827,6 +4957,76 @@
               "total": 25000,
               "createdAt": "2026-12-01T02:42:17.443Z"
             }
+          ],
+          "7": [
+            {
+              "id": "ord_1796610713663_hn2a",
+              "name": "Cf sữa đá",
+              "basePrice": 18000,
+              "toppings": [],
+              "toppingsPrice": 0,
+              "singlePrice": 18000,
+              "qty": 1,
+              "note": "Ít sữa ít đá",
+              "total": 18000,
+              "createdAt": "2026-12-07T02:31:53.663Z"
+            }
+          ],
+          "8": [
+            {
+              "id": "ord_1796697438782_r0xz",
+              "name": "Cf sữa đá",
+              "basePrice": 18000,
+              "toppings": [],
+              "toppingsPrice": 0,
+              "singlePrice": 18000,
+              "qty": 1,
+              "note": "Ít sữa ít đá",
+              "total": 18000,
+              "createdAt": "2026-12-08T02:37:18.782Z"
+            }
+          ],
+          "9": [
+            {
+              "id": "ord_1796782251253_aqvk",
+              "name": "Cf sữa đá",
+              "basePrice": 18000,
+              "toppings": [],
+              "toppingsPrice": 0,
+              "singlePrice": 18000,
+              "qty": 1,
+              "note": "Ít ngọt nhiều đá",
+              "total": 18000,
+              "createdAt": "2026-12-09T02:10:51.253Z"
+            }
+          ],
+          "11": [
+            {
+              "id": "ord_20261211_cchou_1",
+              "name": "Nước chanh",
+              "basePrice": 12000,
+              "toppings": [],
+              "toppingsPrice": 0,
+              "singlePrice": 12000,
+              "qty": 1,
+              "note": "",
+              "total": 12000,
+              "createdAt": "2026-12-11T06:30:40.602873Z",
+              "updatedAt": 1796970640602
+            },
+            {
+              "id": "ord_20261211_cchou_2",
+              "name": "Cf sữa đá",
+              "basePrice": 18000,
+              "toppings": [],
+              "toppingsPrice": 0,
+              "singlePrice": 18000,
+              "qty": 1,
+              "note": "Ít sữa ít đá",
+              "total": 18000,
+              "createdAt": "2026-12-11T06:30:40.602873Z",
+              "updatedAt": 1796970640602
+            }
           ]
         }
       },
@@ -4834,7 +5034,10 @@
         "paid": false,
         "days": {
           "1": 12000,
-          "3": 12000
+          "3": 12000,
+          "7": 12000,
+          "8": 12000,
+          "11": 12000
         },
         "items": {
           "1": [
@@ -4864,13 +5067,57 @@
               "total": 12000,
               "createdAt": "2026-12-03T02:19:00.811Z"
             }
+          ],
+          "7": [
+            {
+              "id": "ord_1796610705270_4ru6",
+              "name": "Nước chanh",
+              "basePrice": 12000,
+              "toppings": [],
+              "toppingsPrice": 0,
+              "singlePrice": 12000,
+              "qty": 1,
+              "note": "ngọt",
+              "total": 12000,
+              "createdAt": "2026-12-07T02:31:45.270Z"
+            }
+          ],
+          "8": [
+            {
+              "id": "ord_1796697432991_jhy2",
+              "name": "Nước chanh",
+              "basePrice": 12000,
+              "toppings": [],
+              "toppingsPrice": 0,
+              "singlePrice": 12000,
+              "qty": 1,
+              "note": "ngọt",
+              "total": 12000,
+              "createdAt": "2026-12-08T02:37:12.991Z"
+            }
+          ],
+          "11": [
+            {
+              "id": "ord_20261211_ngangd_1",
+              "name": "Nước chanh",
+              "basePrice": 12000,
+              "toppings": [],
+              "toppingsPrice": 0,
+              "singlePrice": 12000,
+              "qty": 1,
+              "note": "",
+              "total": 12000,
+              "createdAt": "2026-12-11T06:30:40.602873Z",
+              "updatedAt": 1796970640602
+            }
           ]
         }
       },
       "Chế Bao": {
         "paid": false,
         "days": {
-          "3": 15000
+          "3": 15000,
+          "11": 10000
         },
         "items": {
           "3": [
@@ -4887,13 +5134,29 @@
               "createdAt": "2026-12-03T01:53:51.216Z",
               "updatedAt": 1796262831216
             }
+          ],
+          "11": [
+            {
+              "id": "ord_20261211_chebao_1",
+              "name": "Trà đường",
+              "basePrice": 10000,
+              "toppings": [],
+              "toppingsPrice": 0,
+              "singlePrice": 10000,
+              "qty": 1,
+              "note": "Nhiều trà",
+              "total": 10000,
+              "createdAt": "2026-12-11T06:30:40.602873Z",
+              "updatedAt": 1796970640602
+            }
           ]
         }
       },
       "Yến": {
         "paid": false,
         "days": {
-          "3": 20000
+          "3": 20000,
+          "11": 12000
         },
         "items": {
           "3": [
@@ -4909,6 +5172,67 @@
               "total": 20000,
               "createdAt": "2026-12-03T02:10:37.369Z",
               "updatedAt": 1796263837369
+            }
+          ],
+          "11": [
+            {
+              "id": "ord_20261211_yen_1",
+              "name": "Nước chanh",
+              "basePrice": 12000,
+              "toppings": [],
+              "toppingsPrice": 0,
+              "singlePrice": 12000,
+              "qty": 1,
+              "note": "",
+              "total": 12000,
+              "createdAt": "2026-12-11T06:30:40.602873Z",
+              "updatedAt": 1796970640602
+            }
+          ]
+        }
+      },
+      "Khoa": {
+        "paid": false,
+        "days": {
+          "9": 18000
+        },
+        "items": {
+          "9": [
+            {
+              "id": "ord_net_1796781306911_cqs1",
+              "name": "Cf sữa đá",
+              "basePrice": 18000,
+              "toppings": [],
+              "toppingsPrice": 0,
+              "singlePrice": 18000,
+              "qty": 1,
+              "note": "Bình thường, Bth",
+              "total": 18000,
+              "createdAt": "2026-12-09T01:55:06.911Z",
+              "updatedAt": 1796781306911
+            }
+          ]
+        }
+      },
+      "Trưởng": {
+        "paid": false,
+        "days": {
+          "11": 12000
+        },
+        "items": {
+          "11": [
+            {
+              "id": "ord_20261211_truong_1",
+              "name": "Nước chanh",
+              "basePrice": 12000,
+              "toppings": [],
+              "toppingsPrice": 0,
+              "singlePrice": 12000,
+              "qty": 1,
+              "note": "",
+              "total": 12000,
+              "createdAt": "2026-12-11T06:30:40.602873Z",
+              "updatedAt": 1796970640602
             }
           ]
         }
@@ -4959,7 +5283,7 @@
       "Đạo": true
     }
   },
-  "dataVersion": 1796265053390,
+  "dataVersion": 1796970640602,
   "deletedItemIds": [
     "ord_1792030096343_ugxl",
     "ord_1792030105292_q4kh",
@@ -4994,7 +5318,8 @@
     "ord_20261105_khoa_1",
     "ord_sync_202610_25_7194",
     "ord_net_1796003932546_at6m",
-    "ord_net_1796003950138_8zkj"
+    "ord_net_1796003950138_8zkj",
+    "ord_net_1796781306999_pjk9"
   ],
   "updatedAt": "2026-11-10T10:38:28.388424+00:00"
 }
