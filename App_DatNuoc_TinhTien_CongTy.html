@@ -1476,8 +1476,9 @@
       <div class="flex flex-wrap items-center justify-between gap-1.5 bg-slate-100 p-1.5 rounded-2xl border border-slate-200 text-[11px] font-bold shrink-0">
         <span class="text-slate-500 px-2">Kỳ tính:</span>
         <div class="flex flex-wrap gap-1">
-          <button type="button" id="btnInvScopeCycle" onclick="switchMemberInvoiceScope('SALARY_CYCLE')" class="px-2.5 py-1 rounded-xl bg-orange-500 text-white shadow-2xs transition">⭐ Kỳ Lương (11/10 → 10/11)</button>
+          <button type="button" id="btnInvScopeCycle" onclick="switchMemberInvoiceScope('SALARY_CYCLE')" class="px-2.5 py-1 rounded-xl bg-orange-500 text-white shadow-2xs transition">⭐ Kỳ Lương (11/11 → 11/12)</button>
           <button type="button" id="btnInvScopeCalc" onclick="switchMemberInvoiceScope('CALC_SELECTED')" class="px-2.5 py-1 rounded-xl bg-white text-slate-700 hover:bg-orange-50 transition">📅 Ngày Đang Chọn</button>
+          <button type="button" id="btnInvScopeDec" onclick="switchMemberInvoiceScope('2026-12')" class="px-2.5 py-1 rounded-xl bg-white text-slate-700 hover:bg-orange-50 transition">Tháng 12</button>
           <button type="button" id="btnInvScopeNov" onclick="switchMemberInvoiceScope('2026-11')" class="px-2.5 py-1 rounded-xl bg-white text-slate-700 hover:bg-orange-50 transition">Tháng 11</button>
           <button type="button" id="btnInvScopeOct" onclick="switchMemberInvoiceScope('2026-10')" class="px-2.5 py-1 rounded-xl bg-white text-slate-700 hover:bg-orange-50 transition">Tháng 10</button>
         </div>
@@ -4774,7 +4775,7 @@
       currentOrderDate: '',
       currentMatrixMonth: '',
       matrixViewMode: 'SALARY_CYCLE',
-      currentSalaryCycle: '2026-11',
+      currentSalaryCycle: '2026-12',
       salaryCycleOrder: 'CHRONO',
       salaryCyclesPaid: {},
       selectedMemberForOrder: '',
@@ -5389,13 +5390,43 @@
       setMatrixMode(appState.matrixViewMode || 'SALARY_CYCLE');
     }
 
+    function getSalaryCycleBounds(cycleId) {
+      const [payYear, payMonth] = (cycleId || '2026-12').split('-').map(Number);
+      let prevMonth = payMonth - 1;
+      let prevYear = payYear;
+      if (prevMonth < 1) {
+        prevMonth = 12;
+        prevYear--;
+      }
+      const prevMonthKey = `${prevYear}-${String(prevMonth).padStart(2, '0')}`;
+      const payMonthKey = `${payYear}-${String(payMonth).padStart(2, '0')}`;
+      const daysInPrevMonth = new Date(prevYear, prevMonth, 0).getDate();
+      // Kỳ 2026-12 kết tiền hết ngày 11/12 (11/11 -> 11/12); kỳ 2027-01 nối tiếp từ 12/12 -> 10/01 để không trùng ngày 11/12
+      const prevStartDay = (prevMonthKey === '2026-12') ? 12 : 11;
+      const currEndDay = (payMonthKey === '2026-12') ? 11 : 10;
+      return {
+        cycleId,
+        payYear,
+        payMonth,
+        prevYear,
+        prevMonth,
+        prevMonthKey,
+        payMonthKey,
+        daysInPrevMonth,
+        prevStartDay,
+        currEndDay
+      };
+    }
+
     function getSalaryCycleForDate(dateObj) {
       const d = (dateObj instanceof Date) ? dateObj : new Date(dateObj);
       const day = d.getDate();
       const y = d.getFullYear();
       const m = d.getMonth() + 1;
-      if (day <= 10) {
-        return `${y}-${String(m).padStart(2, '0')}`;
+      const ym = `${y}-${String(m).padStart(2, '0')}`;
+      const cutoff = (ym === '2026-12') ? 11 : 10;
+      if (day <= cutoff) {
+        return ym;
       } else {
         let nextM = m + 1;
         let nextY = y;
@@ -5423,13 +5454,11 @@
         while (m > 12) { m -= 12; y++; }
 
         const cycleId = `${y}-${String(m).padStart(2, '0')}`;
-        let prevM = m - 1;
-        let prevY = y;
-        if (prevM <= 0) { prevM = 12; prevY--; }
+        const b = getSalaryCycleBounds(cycleId);
 
         const opt = document.createElement('option');
         opt.value = cycleId;
-        opt.text = `Kỳ 10/${String(m).padStart(2, '0')}/${y} (11/${String(prevM).padStart(2, '0')} → 10/${String(m).padStart(2, '0')})`;
+        opt.text = `Kỳ ${b.currEndDay}/${String(m).padStart(2, '0')}/${y} (${b.prevStartDay}/${String(b.prevMonth).padStart(2, '0')} → ${b.currEndDay}/${String(m).padStart(2, '0')})`;
         if (cycleId === appState.currentSalaryCycle) {
           opt.selected = true;
         }
@@ -5519,19 +5548,11 @@
         appState.currentSalaryCycle = getSalaryCycleForDate(new Date());
       }
       const cycleId = appState.currentSalaryCycle;
-      let [payYear, payMonth] = cycleId.split('-').map(Number);
-      let prevMonth = payMonth - 1;
-      let prevYear = payYear;
-      if (prevMonth < 1) {
-        prevMonth = 12;
-        prevYear--;
-      }
-      const prevMonthKey = `${prevYear}-${String(prevMonth).padStart(2, '0')}`;
-      const payMonthKey = `${payYear}-${String(payMonth).padStart(2, '0')}`;
-      const daysInPrevMonth = new Date(prevYear, prevMonth, 0).getDate();
+      const b = getSalaryCycleBounds(cycleId);
+      const { payYear, payMonth, prevYear, prevMonth, prevMonthKey, payMonthKey, daysInPrevMonth, prevStartDay, currEndDay } = b;
 
       const blockCurrCols = [];
-      for (let d = 1; d <= 10; d++) {
+      for (let d = 1; d <= currEndDay; d++) {
         blockCurrCols.push({
           monthKey: payMonthKey,
           day: d,
@@ -5545,7 +5566,7 @@
       }
 
       const blockPrevCols = [];
-      for (let d = 11; d <= 31; d++) {
+      for (let d = prevStartDay; d <= 31; d++) {
         blockPrevCols.push({
           monthKey: prevMonthKey,
           day: d,
@@ -5564,24 +5585,25 @@
 
       if (appState.salaryCycleOrder === 'EXCEL') {
         columns = [...blockCurrCols, ...blockPrevCols];
-        block1 = { title: `Tháng ${payMonth} (Ngày 1 - 10)`, colspan: 10, bgClass: 'bg-blue-900/90 text-blue-200' };
-        block2 = { title: `Tháng ${prevMonth} (Ngày 11 - 31)`, colspan: 21, bgClass: 'bg-amber-900/90 text-amber-200' };
+        block1 = { title: `Tháng ${payMonth} (Ngày 1 - ${currEndDay})`, colspan: blockCurrCols.length, bgClass: 'bg-blue-900/90 text-blue-200' };
+        block2 = { title: `Tháng ${prevMonth} (Ngày ${prevStartDay} - 31)`, colspan: blockPrevCols.length, bgClass: 'bg-amber-900/90 text-amber-200' };
       } else {
         columns = [...blockPrevCols, ...blockCurrCols];
-        block1 = { title: `Tháng ${prevMonth} (Ngày 11 - 31)`, colspan: 21, bgClass: 'bg-amber-900/90 text-amber-200' };
-        block2 = { title: `Tháng ${payMonth} (Ngày 1 - 10)`, colspan: 10, bgClass: 'bg-blue-900/90 text-blue-200' };
+        block1 = { title: `Tháng ${prevMonth} (Ngày ${prevStartDay} - 31)`, colspan: blockPrevCols.length, bgClass: 'bg-amber-900/90 text-amber-200' };
+        block2 = { title: `Tháng ${payMonth} (Ngày 1 - ${currEndDay})`, colspan: blockCurrCols.length, bgClass: 'bg-blue-900/90 text-blue-200' };
       }
 
       return {
         mode: 'SALARY_CYCLE',
         cycleId: cycleId,
+        cycleKey: cycleId,
         payYear,
         payMonth,
         prevYear,
         prevMonth,
         prevMonthKey,
         payMonthKey,
-        title: `Kỳ Lương 10/${String(payMonth).padStart(2, '0')}/${payYear} (11/${String(prevMonth).padStart(2, '0')} → 10/${String(payMonth).padStart(2, '0')})`,
+        title: `Kỳ Lương ${currEndDay}/${String(payMonth).padStart(2, '0')}/${payYear} (${prevStartDay}/${String(prevMonth).padStart(2, '0')} → ${currEndDay}/${String(payMonth).padStart(2, '0')})`,
         block1,
         block2,
         columns
@@ -8442,7 +8464,7 @@
     let currentInvoiceQrMode = 'DYNAMIC'; // 'DYNAMIC' (VietQR tự điền số tiền + nội dung CK) | 'ORIGINAL' (ảnh QR gốc TPBank Trần Ngọc Đạo)
 
     function getMemberInvoiceColumnsByScope(scopeMode) {
-      if (scopeMode === '2026-10' || scopeMode === '2026-11') {
+      if (scopeMode === '2026-10' || scopeMode === '2026-11' || scopeMode === '2026-12') {
         const [y, m] = scopeMode.split('-').map(Number);
         const daysInM = new Date(y, m, 0).getDate();
         const cols = [];
@@ -8473,28 +8495,23 @@
         };
       }
 
-      // Mặc định: SALARY_CYCLE (Kỳ lương 11/10 → 10/11 hoặc theo kỳ đang chọn)
-      const cycleKey = appState.currentSalaryCycle || '2026-11';
-      const [payY, payM] = cycleKey.split('-').map(Number);
-      let prevM = payM - 1;
-      let prevY = payY;
-      if (prevM <= 0) { prevM = 12; prevY--; }
-      const prevMonthKey = `${prevY}-${String(prevM).padStart(2, '0')}`;
-      const daysInPrev = new Date(prevY, prevM, 0).getDate();
+      // Mặc định: SALARY_CYCLE (Kỳ lương đang chọn, ví dụ 11/11 → 11/12)
+      const cycleKey = appState.currentSalaryCycle || '2026-12';
+      const b = getSalaryCycleBounds(cycleKey);
       const cols = [];
-      for (let d = 11; d <= daysInPrev; d++) {
-        cols.push({ monthKey: prevMonthKey, day: d, monthNum: prevM, year: prevY });
+      for (let d = b.prevStartDay; d <= b.daysInPrevMonth; d++) {
+        cols.push({ monthKey: b.prevMonthKey, day: d, monthNum: b.prevMonth, year: b.prevYear });
       }
-      for (let d = 1; d <= 10; d++) {
-        cols.push({ monthKey: cycleKey, day: d, monthNum: payM, year: payY });
+      for (let d = 1; d <= b.currEndDay; d++) {
+        cols.push({ monthKey: cycleKey, day: d, monthNum: b.payMonth, year: b.payYear });
       }
       return {
         scopeMode: 'SALARY_CYCLE',
         cycleId: cycleKey,
-        payMonth: payM,
-        payYear: payY,
-        title: `Kỳ Lương 10/${String(payM).padStart(2,'0')}/${payY} (11/${String(prevM).padStart(2,'0')} → 10/${String(payM).padStart(2,'0')}/${payY})`,
-        shortLabel: `Kỳ Lương 11/${prevM} → 10/${payM}`,
+        payMonth: b.payMonth,
+        payYear: b.payYear,
+        title: `Kỳ Lương ${b.currEndDay}/${String(b.payMonth).padStart(2,'0')}/${b.payYear} (${b.prevStartDay}/${String(b.prevMonth).padStart(2,'0')} → ${b.currEndDay}/${String(b.payMonth).padStart(2,'0')}/${b.payYear})`,
+        shortLabel: `Kỳ Lương ${b.prevStartDay}/${b.prevMonth} → ${b.currEndDay}/${b.payMonth}`,
         cols
       };
     }
@@ -8559,9 +8576,15 @@
       const def = getMatrixColumnsDefinition();
 
       // Highlight nút chọn kỳ
+      const curBounds = getSalaryCycleBounds(appState.currentSalaryCycle || '2026-12');
+      const cycleBtnEl = document.getElementById('btnInvScopeCycle');
+      if (cycleBtnEl) {
+        cycleBtnEl.innerText = `⭐ Kỳ Lương (${curBounds.prevStartDay}/${String(curBounds.prevMonth).padStart(2,'0')} → ${curBounds.currEndDay}/${String(curBounds.payMonth).padStart(2,'0')})`;
+      }
       const btnMap = {
         'SALARY_CYCLE': 'btnInvScopeCycle',
         'CALC_SELECTED': 'btnInvScopeCalc',
+        '2026-12': 'btnInvScopeDec',
         '2026-11': 'btnInvScopeNov',
         '2026-10': 'btnInvScopeOct'
       };
@@ -8577,10 +8600,10 @@
 
       let isPaid = false;
       if (scopeInfo.scopeMode === 'SALARY_CYCLE') {
-        const cid = scopeInfo.cycleId || appState.currentSalaryCycle || '2026-11';
+        const cid = scopeInfo.cycleId || appState.currentSalaryCycle || '2026-12';
         isPaid = !!(appState.salaryCyclesPaid[cid] && appState.salaryCyclesPaid[cid][memberName]);
       } else {
-        const mKey = (scopeInfo.scopeMode === '2026-10' || scopeInfo.scopeMode === '2026-11')
+        const mKey = (scopeInfo.scopeMode === '2026-10' || scopeInfo.scopeMode === '2026-11' || scopeInfo.scopeMode === '2026-12')
           ? scopeInfo.scopeMode
           : appState.currentMatrixMonth;
         isPaid = !!(appState.ordersData[mKey]?.[memberName]?.paid);
@@ -8925,7 +8948,7 @@
 
       const sortedMembers = [...appState.members].sort((a, b) => b.length - a.length);
       const matched = [];
-      const cid = appState.currentSalaryCycle || '2026-11';
+      const cid = appState.currentSalaryCycle || '2026-12';
       if (!appState.salaryCyclesPaid[cid]) appState.salaryCyclesPaid[cid] = {};
 
       for (const m of sortedMembers) {
@@ -8937,12 +8960,6 @@
 
         if (hitName || hitAlias) {
           appState.salaryCyclesPaid[cid][m] = true;
-          ['2026-10', '2026-11'].forEach(ym => {
-            if (appState.ordersData[ym] && appState.ordersData[ym][m]) {
-              appState.ordersData[ym][m].paid = true;
-              appState.ordersData[ym][m].paidUpdatedAt = Date.now();
-            }
-          });
           matched.push(m);
         }
       }
@@ -8965,14 +8982,14 @@
       const { memberName, scopeInfo } = currentDebtModalContext;
 
       if (scopeInfo && scopeInfo.scopeMode === 'SALARY_CYCLE') {
-        const cid = scopeInfo.cycleId || appState.currentSalaryCycle || '2026-11';
+        const cid = scopeInfo.cycleId || appState.currentSalaryCycle || '2026-12';
         if (!appState.salaryCyclesPaid[cid]) {
           appState.salaryCyclesPaid[cid] = {};
         }
         appState.salaryCyclesPaid[cid][memberName] = true;
         localStorage.setItem('COBA_CAFE_SALARY_PAID_V2', JSON.stringify(appState.salaryCyclesPaid));
       } else {
-        const monthKey = (scopeInfo && (scopeInfo.scopeMode === '2026-10' || scopeInfo.scopeMode === '2026-11'))
+        const monthKey = (scopeInfo && (scopeInfo.scopeMode === '2026-10' || scopeInfo.scopeMode === '2026-11' || scopeInfo.scopeMode === '2026-12'))
           ? scopeInfo.scopeMode
           : appState.currentMatrixMonth;
         if (appState.ordersData[monthKey] && appState.ordersData[monthKey][memberName]) {
@@ -9825,8 +9842,9 @@
     }
 
     function quickExportSalaryCycleExcel() {
-      document.getElementById('exportStartDate').value = '2026-10-11';
-      document.getElementById('exportEndDate').value = '2026-11-10';
+      const b = getSalaryCycleBounds(appState.currentSalaryCycle || '2026-12');
+      document.getElementById('exportStartDate').value = `${b.prevMonthKey}-${String(b.prevStartDay).padStart(2, '0')}`;
+      document.getElementById('exportEndDate').value = `${b.payMonthKey}-${String(b.currEndDay).padStart(2, '0')}`;
       document.getElementById('exportMemberFilter').value = 'ALL';
       executeExportExcel();
     }
@@ -10269,13 +10287,16 @@
       if (previewBtn) previewBtn.href = shareUrl;
 
       // Tính tóm tắt kỳ lương hiện tại
-      const data = getOrdersInRange('2026-10-11', '2026-11-10', 'ALL');
-      const totalStr = data ? formatVND(data.grandTotal) : '2.876.000 đ';
-      const qtyStr = data ? data.grandQty : 149;
+      const b = getSalaryCycleBounds(appState.currentSalaryCycle || '2026-12');
+      const startIso = `${b.prevMonthKey}-${String(b.prevStartDay).padStart(2, '0')}`;
+      const endIso = `${b.payMonthKey}-${String(b.currEndDay).padStart(2, '0')}`;
+      const data = getOrdersInRange(startIso, endIso, 'ALL');
+      const totalStr = data ? formatVND(data.grandTotal) : '0 đ';
+      const qtyStr = data ? data.grandQty : 0;
 
       const msgLines = [
         `🧋 [THÔNG BÁO CHỐT SỔ TIỀN NƯỚC CÔNG TY - CÔ BA CAFE]`,
-        `📅 Kỳ chốt: 11/10/2026 → 10/11/2026 (${qtyStr} ly • Tổng: ${totalStr})`,
+        `📅 Kỳ chốt: ${String(b.prevStartDay).padStart(2,'0')}/${String(b.prevMonth).padStart(2,'0')}/${b.prevYear} → ${String(b.currEndDay).padStart(2,'0')}/${String(b.payMonth).padStart(2,'0')}/${b.payYear} (${qtyStr} ly • Tổng: ${totalStr})`,
         ``,
         `👉 Mọi người bấm vào link dưới đây để TỰ XEM SỐ TIỀN CỦA MÌNH nhé (Bấm trực tiếp vào TÊN CỦA MÌNH sẽ hiện ra chi tiết từng ngày uống món nào + Mã QR chuyển khoản ở dưới):`,
         `🔗 Link xem trên Điện thoại / Máy tính (Wi-Fi Cty): ${shareUrl}`,

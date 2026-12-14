@@ -370,6 +370,7 @@ const server = http.createServer((req, res) => {
         html = html.replace(/let ordersData = \{.*?\};/s, `let ordersData = ${JSON.stringify(db.ordersData || {})};`);
         html = html.replace(/let membersList = \[.*?\];/s, `let membersList = ${JSON.stringify(db.members || [])};`);
         html = html.replace(/let memberAliases = \{.*?\};/s, `let memberAliases = ${JSON.stringify(db.memberAliases || {})};`);
+        html = html.replace(/let salaryCyclesPaid = \{.*?\};/s, `let salaryCyclesPaid = ${JSON.stringify(db.salaryCyclesPaid || {})};`);
         res.writeHead(200, {
           'Content-Type': 'text/html; charset=utf-8',
           'Cache-Control': 'no-cache',
@@ -880,7 +881,7 @@ const server = http.createServer((req, res) => {
         const payload = JSON.parse(body || '{}');
         const member = (payload.member || '').trim();
         const paid = payload.paid !== undefined ? !!payload.paid : true;
-        const cycleKey = payload.cycleKey || '2026-11';
+        const cycleKey = payload.cycleKey || '2026-12';
         if (!member) {
           return sendJson(res, 400, { success: false, error: 'Thiếu tên thành viên' });
         }
@@ -889,14 +890,6 @@ const server = http.createServer((req, res) => {
         if (!db.salaryCyclesPaid) db.salaryCyclesPaid = {};
         if (!db.salaryCyclesPaid[cycleKey]) db.salaryCyclesPaid[cycleKey] = {};
         db.salaryCyclesPaid[cycleKey][member] = paid;
-
-        const nowTs = Date.now();
-        ['2026-10', '2026-11'].forEach(ym => {
-          if (db.ordersData && db.ordersData[ym] && db.ordersData[ym][member]) {
-            db.ordersData[ym][member].paid = paid;
-            db.ordersData[ym][member].paidUpdatedAt = nowTs;
-          }
-        });
 
         saveDatabase(db, true);
         console.log(`[THANH TOÁN] ${member} -> ${paid ? 'ĐÃ CHUYỂN KHOẢN' : 'CHƯA THANH TOÁN'} (Kỳ ${cycleKey})`);
@@ -924,7 +917,7 @@ const server = http.createServer((req, res) => {
         const payload = JSON.parse(body || '{}');
         const db = readDatabase();
         if (!db.salaryCyclesPaid) db.salaryCyclesPaid = {};
-        if (!db.salaryCyclesPaid['2026-11']) db.salaryCyclesPaid['2026-11'] = {};
+        if (!db.salaryCyclesPaid['2026-12']) db.salaryCyclesPaid['2026-12'] = {};
 
         const norm = (s) => String(s || '')
           .normalize('NFD')
@@ -968,13 +961,7 @@ const server = http.createServer((req, res) => {
             const matchedByAlias = mAliases.some(a => a && a.length >= 2 && (textNorm.includes('coba ' + a) || textNorm.includes('tien nuoc ' + a)));
 
             if (matchedByName || matchedByAlias) {
-              db.salaryCyclesPaid['2026-11'][m] = true;
-              ['2026-10', '2026-11'].forEach(ym => {
-                if (db.ordersData && db.ordersData[ym] && db.ordersData[ym][m]) {
-                  db.ordersData[ym][m].paid = true;
-                  db.ordersData[ym][m].paidUpdatedAt = Date.now();
-                }
-              });
+              db.salaryCyclesPaid['2026-12'][m] = true;
               if (!matchedMembers.includes(m)) matchedMembers.push(m);
             }
           }
