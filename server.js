@@ -107,6 +107,24 @@ function readDatabase() {
             parsed.menu.push(item);
           }
         });
+        // Tự động sửa 3 tên món / topping bị lỗi font ký tự (U+FFFD) khi đọc DB
+        parsed.menu.forEach(m => {
+          if (!m || !m.name) return;
+          if ((m.id === 'gk_16' || /Mía Mix.*cam,\s*tắc/i.test(m.name)) && m.name.includes('\uFFFD')) {
+            m.name = 'Mía Mix (thơm, cam, tắc)';
+          }
+          if ((m.id === 'gk_24' || /Nước chanh đ/i.test(m.name)) && m.name.includes('\uFFFD')) {
+            m.name = 'Nước chanh đường';
+          }
+        });
+      }
+      if (parsed.toppings && Array.isArray(parsed.toppings)) {
+        parsed.toppings.forEach(t => {
+          if (!t || !t.name) return;
+          if ((t.id === 'top_11' || /Thốt nốt rim/i.test(t.name)) && t.name.includes('\uFFFD')) {
+            t.name = 'Thốt nốt rim đường';
+          }
+        });
       }
       return parsed;
     }

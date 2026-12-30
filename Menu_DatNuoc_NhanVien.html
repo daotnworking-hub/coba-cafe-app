@@ -392,16 +392,20 @@
         <!-- JS fill -->
       </div>
 
-      <!-- Đếm ngược tự động chuyển trang -->
-      <div class="p-3 bg-slate-100 rounded-xl text-xs text-slate-600 flex items-center justify-center gap-2 font-medium">
-        <i class="fa-solid fa-spinner animate-spin text-orange-500"></i>
-        <span>Tự động chuyển qua App chính trong <strong id="countdownSec" class="text-orange-600 font-mono text-sm">3</strong> giây...</span>
+      <!-- Thông báo đã ghi nhận đơn -->
+      <div class="p-3 bg-emerald-50 rounded-xl text-xs text-emerald-800 flex items-center justify-center gap-2 font-semibold border border-emerald-200/80">
+        <i class="fa-solid fa-check text-emerald-600"></i>
+        <span>Bạn có thể xem lại hóa đơn hoặc đặt thêm ly khác ngay bên dưới.</span>
       </div>
 
-      <div class="flex items-center gap-2 pt-2">
-        <button onclick="goToAdminAppNow()" class="w-full py-3 rounded-2xl text-xs sm:text-sm font-black text-white bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 shadow-md shadow-orange-500/30 transition flex items-center justify-center gap-2">
-          <span>Chuyển Sang App Chính Ngay</span>
-          <i class="fa-solid fa-arrow-right"></i>
+      <div class="flex flex-col sm:flex-row items-center gap-2 pt-2">
+        <a href="/sono" class="w-full py-3 rounded-2xl text-xs sm:text-sm font-black text-white bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 shadow-md shadow-orange-500/30 transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-file-invoice-dollar"></i>
+          <span>Xem Tiền Nước &amp; Sổ Nợ</span>
+        </a>
+        <button type="button" onclick="closeModal('successModal')" class="w-full py-3 rounded-2xl text-xs sm:text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-plus"></i>
+          <span>Đặt Thêm Ly Khác</span>
         </button>
       </div>
 
@@ -409,7 +413,7 @@
   </div>
 
   <!-- TOAST NOTIFICATION -->
-  <div id="toastNotification" class="fixed top-5 right-5 z-50 bg-slate-900/95 text-white text-xs px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2 transform translate-y-[-150%] transition-transform duration-300 font-bold border border-slate-700">
+  <div id="toastNotification" class="fixed top-5 right-5 z-50 bg-slate-900/95 text-white text-xs px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2 transform translate-y-[-150%] transition-transform duration-300 font-bold border border-slate-700 pointer-events-none">
     <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
     <span id="toastMessage">Thông báo</span>
   </div>
@@ -1075,9 +1079,9 @@
 
       const submitBtn = document.getElementById('btnSubmitOrder');
       if (totalQty > 0) {
-        submitBtn.classList.remove('opacity-50', 'pointer-events-none');
+        submitBtn.classList.remove('opacity-60');
       } else {
-        submitBtn.classList.add('opacity-50', 'pointer-events-none');
+        submitBtn.classList.add('opacity-60');
       }
     }
 
@@ -1167,7 +1171,8 @@
         return;
       }
 
-      const todayStr = new Date().toISOString().split('T')[0];
+      const _now = new Date();
+      const todayStr = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, '0')}-${String(_now.getDate()).padStart(2, '0')}`;
 
       const payload = {
         member: selectedMember,
@@ -1269,31 +1274,18 @@
       cart = [];
       updateCartUI();
 
-      // Hiện Modal Thành Công
+      // Hiện Modal Thành Công (KHÔNG tự động đẩy nhân viên sang /admin có mật khẩu)
       document.getElementById('successModal').classList.remove('hidden');
-
-      // Đếm ngược 3 giây tự động chuyển
-      let secondsLeft = 3;
-      document.getElementById('countdownSec').innerText = secondsLeft;
-
       if (countdownTimer) clearInterval(countdownTimer);
-      countdownTimer = setInterval(() => {
-        secondsLeft -= 1;
-        document.getElementById('countdownSec').innerText = secondsLeft;
-        if (secondsLeft <= 0) {
-          clearInterval(countdownTimer);
-          goToAdminAppNow();
-        }
-      }, 1000);
     }
 
-    /* Chuyển sang App chính */
+    /* Chuyển sang trang Xem Sổ Nợ */
     function goToAdminAppNow() {
       if (countdownTimer) clearInterval(countdownTimer);
       if (window.location.protocol.startsWith('http')) {
-        window.location.href = '/admin';
+        window.location.href = '/sono';
       } else {
-        window.location.href = 'App_DatNuoc_TinhTien_CongTy.html';
+        window.location.href = 'Xem_So_No_Cong_Ty.html';
       }
     }
 

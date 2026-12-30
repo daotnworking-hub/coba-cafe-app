@@ -154,6 +154,10 @@
             <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
             <span>Menu Khách</span>
           </a>
+          <a href="/admin/logout" id="btnAdminLogout" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 font-semibold transition flex items-center gap-1 border border-rose-400/30" title="Đăng xuất quyền Admin">
+            <i class="fa-solid fa-right-from-bracket text-[10px]"></i>
+            <span>Đăng xuất</span>
+          </a>
         </div>
       </div>
     </div>
@@ -1237,6 +1241,37 @@
   </div>
 
   <!-- ========================================== -->
+  <!-- MODAL: THÊM TOPPING MỚI                    -->
+  <!-- ========================================== -->
+  <div id="toppingModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-circle-plus text-orange-500"></i>
+          <span>Thêm Topping Mới</span>
+        </h3>
+        <button type="button" onclick="closeModal('toppingModal')" class="text-slate-400 hover:text-slate-600 p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Tên Topping:</label>
+          <input type="text" id="modalToppingName" placeholder="Ví dụ: Trân châu đường đen..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-orange-500">
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Giá tiền thêm (VNĐ):</label>
+          <input type="number" id="modalToppingPrice" value="5000" min="0" step="1000" placeholder="Ví dụ: 5000" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono font-bold text-orange-600 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500">
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeModal('toppingModal')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold">Hủy</button>
+        <button type="button" onclick="saveTopping()" class="px-5 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-bold">Lưu Topping</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
   <!-- MODAL: THÊM / SỬA MÓN QUEN THUỘC (FAVORITE)-->
   <!-- ========================================== -->
   <div id="favoriteModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
@@ -1742,7 +1777,7 @@
               Gửi đường link này vào nhóm Zalo. Mọi người bấm vào link là xem được ngay bảng tiền của cả công ty và bấm vào tên mình để xem bill + quét QR.
             </p>
             <div class="p-2 bg-white rounded-xl border border-purple-200 font-mono text-xs font-extrabold text-purple-800 text-center select-all" id="publicShareLanUrlText">
-              http://192.168.1.91:8080/sono
+              https://datnuoc.temoaipro.top/sono
             </div>
           </div>
           <div class="space-y-1.5 pt-1">
@@ -5286,6 +5321,32 @@
       }, 3000);
     }
 
+    function safeCopyText(text, successMsg) {
+      const val = String(text || '');
+      const fallbackCopy = () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = val;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(successMsg, "success");
+        } catch (err) {
+          showToast("Không tự copy được, bạn hãy bôi đen và nhấn Ctrl+C nhé!", "warning");
+        }
+      };
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(val).then(() => showToast(successMsg, "success")).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    }
+
     function copyLanOrderUrl() {
       const el = document.getElementById('lanOrderUrlText');
       if (!el) return;
@@ -5294,17 +5355,7 @@
         showToast("Vui lòng khởi chạy file Chay_App_Dat_Nuoc.bat để bật chia sẻ mạng LAN!", "warning");
         return;
       }
-      navigator.clipboard.writeText(urlText).then(() => {
-        showToast("Đã sao chép link đặt nước! Dán vào Zalo để mọi người vào đặt nhé!", "success");
-      }).catch(() => {
-        const temp = document.createElement('input');
-        temp.value = urlText;
-        document.body.appendChild(temp);
-        temp.select();
-        document.execCommand('copy');
-        document.body.removeChild(temp);
-        showToast("Đã sao chép link đặt nước!", "success");
-      });
+      safeCopyText(urlText, "Đã sao chép link đặt nước! Dán vào Zalo để mọi người vào đặt nhé!");
     }
 
     function openLanQrModal() {
@@ -5353,7 +5404,16 @@
             salaryCyclesPaid: appState.salaryCyclesPaid,
             deletedItemIds: appState.deletedItemIds || []
           })
-        }).then(res => res.json()).then(resData => {
+        }).then(res => {
+          if (res.status === 401) {
+            showToast("Phiên đăng nhập Admin đã hết hạn, vui lòng đăng nhập lại!", "warning");
+            setSyncBadgeState('OFFLINE');
+            setTimeout(() => { window.location.href = '/admin'; }, 1500);
+            return null;
+          }
+          return res.json();
+        }).then(resData => {
+          if (!resData) return;
           if (resData && resData.dataVersion) {
             currentServerVersion = resData.dataVersion;
           }
@@ -7334,18 +7394,14 @@
       text += `🔥 TỔNG CỘNG: ${grandQty} ly = ${formatVND(grandTotal)}\n`;
       text += `📍 Giao về văn phòng công ty. Cảm ơn quán!`;
 
-      navigator.clipboard.writeText(text).then(() => {
-        showToast("Đã copy toàn bộ đơn để gửi Zalo / Quán!", "success");
-      });
+      safeCopyText(text, "Đã copy toàn bộ đơn để gửi Zalo / Quán!");
     }
 
     function copyGroupedSummary() {
       const summaryDiv = document.getElementById('groupedSummaryContent');
       const text = summaryDiv.innerText;
       if (!text || text.includes('Chưa có món')) return;
-      navigator.clipboard.writeText(text).then(() => {
-        showToast("Đã copy tóm tắt số lượng cho quán!", "success");
-      });
+      safeCopyText(text, "Đã copy tóm tắt số lượng cho quán!");
     }
 /* ==========================================================
        6. TAB 2: MA TRẬN SỔ NỢ KỲ LƯƠNG & THÁNG LỊCH + BỘ LỌC + CLICK Ô NGÀY
@@ -7647,12 +7703,28 @@
     }
 
     function scrollToTodayColumn() {
-      const subHeaderRow = document.getElementById('subDaysHeaderRow');
-      if (!subHeaderRow) return;
-      const todayTh = subHeaderRow.querySelector('.bg-orange-500');
+      let subHeaderRow = document.getElementById('subDaysHeaderRow');
+      let todayTh = subHeaderRow ? subHeaderRow.querySelector('.bg-orange-500') : null;
       if (todayTh) {
         todayTh.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        return;
       }
+      const now = new Date();
+      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      appState.currentMatrixMonth = ym;
+      const mSel = document.getElementById('matrixMonthSelect');
+      const ySel = document.getElementById('matrixYearSelect');
+      if (mSel) mSel.value = String(now.getMonth() + 1).padStart(2, '0');
+      if (ySel) ySel.value = String(now.getFullYear());
+      setMatrixMode('CALENDAR_MONTH');
+      setTimeout(() => {
+        subHeaderRow = document.getElementById('subDaysHeaderRow');
+        todayTh = subHeaderRow ? subHeaderRow.querySelector('.bg-orange-500') : null;
+        if (todayTh) {
+          todayTh.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }
+      }, 120);
+      showToast("Đã chuyển sang tháng hiện tại và cuộn tới hôm nay!", "info");
     }
 
     /* ==========================================================
@@ -8224,15 +8296,11 @@
       if (!calcState.lastComputedSummaryText) {
         renderBillingCalculatorResult();
       }
-      navigator.clipboard.writeText(calcState.lastComputedSummaryText).then(() => {
-        showToast("Đã copy Bảng Kê Tính Tiền vào bộ nhớ tạm!", "success");
-      });
+      safeCopyText(calcState.lastComputedSummaryText, "Đã copy Bảng Kê Tính Tiền vào bộ nhớ tạm!");
     }
 
     function copyRawTotalNumber() {
-      navigator.clipboard.writeText(String(calcState.lastComputedTotal || 0)).then(() => {
-        showToast(`Đã copy số tiền: ${formatVND(calcState.lastComputedTotal || 0)}`, "success");
-      });
+      safeCopyText(String(calcState.lastComputedTotal || 0), `Đã copy số tiền: ${formatVND(calcState.lastComputedTotal || 0)}`);
     }
 
     function markSelectedCalcMembersPaid(paidStatus) {
@@ -8744,9 +8812,7 @@
 
     function copySingleDebtMessage() {
       const text = document.getElementById('debtModalMessageText').value;
-      navigator.clipboard.writeText(text).then(() => {
-        showToast("Đã copy văn bản Hóa Đơn chi tiết từng ngày!", "success");
-      });
+      safeCopyText(text, "Đã copy văn bản Hóa Đơn chi tiết từng ngày!");
     }
 
     async function copyMemberInvoiceImageToClipboard() {
@@ -9110,9 +9176,7 @@
 
     function copyGroupDebtMessage() {
       const text = document.getElementById('groupDebtMessageText').value;
-      navigator.clipboard.writeText(text).then(() => {
-        showToast("Đã copy toàn bộ tin nhắn thông báo nhóm!", "success");
-      });
+      safeCopyText(text, "Đã copy toàn bộ tin nhắn thông báo nhóm!");
     }
 
     /* ==========================================================
@@ -10083,19 +10147,33 @@
     }
 
     function openAddToppingModal() {
-      const name = prompt("Tên topping mới (Ví dụ: Trân châu đường đen):");
-      if (!name) return;
-      const priceStr = prompt("Giá tiền thêm (VNĐ) (Ví dụ: 5000):", "5000");
-      const price = parseInt(priceStr) || 5000;
+      const nameEl = document.getElementById('modalToppingName');
+      const priceEl = document.getElementById('modalToppingPrice');
+      if (nameEl) nameEl.value = '';
+      if (priceEl) priceEl.value = '5000';
+      const modal = document.getElementById('toppingModal');
+      if (modal) modal.classList.remove('hidden');
+      if (nameEl) setTimeout(() => nameEl.focus(), 50);
+    }
 
+    function saveTopping() {
+      const nameEl = document.getElementById('modalToppingName');
+      const priceEl = document.getElementById('modalToppingPrice');
+      const name = (nameEl?.value || '').trim();
+      const price = parseInt(priceEl?.value);
+      if (!name) {
+        showToast("Vui lòng nhập tên topping!", "warning");
+        return;
+      }
       appState.toppings.push({
         id: 'top_' + Date.now(),
         name,
-        price
+        price: Number.isFinite(price) && price >= 0 ? price : 5000
       });
       saveToStorage();
       renderToppingsList();
       renderToppingCheckboxes();
+      closeModal('toppingModal');
       showToast("Đã thêm topping mới!", "success");
     }
 
@@ -10297,7 +10375,7 @@
     function openPublicShareModal() {
       const origin = (window.location && window.location.origin && window.location.origin.startsWith('http'))
         ? window.location.origin
-        : 'http://192.168.1.91:8080';
+        : 'https://datnuoc.temoaipro.top';
       const shareUrl = `${origin}/sono`;
       const urlEl = document.getElementById('publicShareLanUrlText');
       if (urlEl) urlEl.innerText = shareUrl;
@@ -10317,8 +10395,8 @@
         `📅 Kỳ chốt: ${String(b.prevStartDay).padStart(2,'0')}/${String(b.prevMonth).padStart(2,'0')}/${b.prevYear} → ${String(b.currEndDay).padStart(2,'0')}/${String(b.payMonth).padStart(2,'0')}/${b.payYear} (${qtyStr} ly • Tổng: ${totalStr})`,
         ``,
         `👉 Mọi người bấm vào link dưới đây để TỰ XEM SỐ TIỀN CỦA MÌNH nhé (Bấm trực tiếp vào TÊN CỦA MÌNH sẽ hiện ra chi tiết từng ngày uống món nào + Mã QR chuyển khoản ở dưới):`,
-        `🔗 Link xem trên Điện thoại / Máy tính (Wi-Fi Cty): ${shareUrl}`,
-        `📎 Hoặc mở file "Xem_So_No_Tien_Nuoc_Cong_Ty.html" / File Excel mình gửi kèm bên dưới (xem được cả bằng 4G)!`,
+        `🔗 Link xem trên Điện thoại / Máy tính (Mở bằng 4G hay Wi-Fi đều được): ${shareUrl}`,
+        `📎 Hoặc mở file "Xem_So_No_Tien_Nuoc_Cong_Ty.html" / File Excel mình gửi kèm bên dưới!`,
         ``,
         `🏦 Chuyển khoản: TPBank • STK: 02897118301 • Chủ TK: TRAN NGOC DAO ❤️`
       ];
@@ -10331,9 +10409,7 @@
     function copyPublicShareZaloMessage() {
       const txtEl = document.getElementById('publicShareZaloText');
       if (!txtEl) return;
-      navigator.clipboard.writeText(txtEl.value).then(() => {
-        showToast("Đã copy tin nhắn + link xem Sổ Nợ! Hãy dán vào nhóm Zalo công ty.", "success");
-      });
+      safeCopyText(txtEl.value, "Đã copy tin nhắn + link xem Sổ Nợ! Hãy dán vào nhóm Zalo công ty.");
     }
 
     async function downloadStandalonePublicViewerHtml() {
@@ -10350,7 +10426,10 @@
         } catch (e) {}
 
         if (!htmlText) {
-          showToast("Hãy mở qua máy chủ LAN hoặc tải trực tiếp tại http://localhost:8080/sono", "warning");
+          const fallbackOrigin = (window.location && window.location.origin && window.location.origin.startsWith('http'))
+            ? window.location.origin
+            : 'https://datnuoc.temoaipro.top';
+          showToast(`Không tải được trực tiếp, bạn có thể mở ${fallbackOrigin}/sono để xem!`, "warning");
           return;
         }
 
