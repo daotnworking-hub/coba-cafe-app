@@ -13,13 +13,25 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const url = require('url');
+const crypto = require('crypto');
 
 const DEFAULT_PORT = 8080;
+const IS_WINDOWS = process.platform === 'win32';
 const DATA_FILE = path.join(__dirname, 'data_app.json');
-const MIRROR_DATA_FILE = path.join('D:\\coba-cafe-app', 'data_app.json');
+const MIRROR_DATA_FILE = (IS_WINDOWS && fs.existsSync('D:\\coba-cafe-app'))
+  ? path.join('D:\\coba-cafe-app', 'data_app.json')
+  : null;
 const CLIENT_HTML_FILE = path.join(__dirname, 'Menu_DatNuoc_NhanVien.html');
 const ADMIN_HTML_FILE = path.join(__dirname, 'App_DatNuoc_TinhTien_CongTy.html');
 const PUBLIC_VIEWER_HTML_FILE = path.join(__dirname, 'Xem_So_No_Cong_Ty.html');
+const QR_IMAGE_FILE = path.join(__dirname, 'qr_tranngocdao.jpg');
+
+// Cấu hình mật khẩu Admin (chỉ kích hoạt khi biến môi trường ADMIN_PASSWORD được thiết lập)
+const ADMIN_PASSWORD = (process.env.ADMIN_PASSWORD || '').trim();
+const SESSION_SECRET = ADMIN_PASSWORD
+  ? crypto.createHash('sha256').update('coba_cafe_admin_v1_' + ADMIN_PASSWORD).digest('hex')
+  : '';
+const ADMIN_COOKIE_NAME = 'coba_admin_session';
 
 let dataVersion = Date.now();
 let lastBackupTime = 0;
@@ -114,7 +126,9 @@ function readDatabase() {
   };
 }
 
-const BACKUP_DIR = 'D:\\backups_coba_cafe';
+const BACKUP_DIR = (IS_WINDOWS && fs.existsSync('D:\\'))
+  ? 'D:\\backups_coba_cafe'
+  : path.join(__dirname, 'backups_coba_cafe');
 if (!fs.existsSync(BACKUP_DIR)) {
   try { fs.mkdirSync(BACKUP_DIR, { recursive: true }); } catch (e) {}
 }
@@ -293,8 +307,8 @@ function saveDatabase(data, forceBackup = false) {
     const jsonString = JSON.stringify(data, null, 2);
     fs.writeFileSync(DATA_FILE, jsonString, 'utf8');
 
-    // Tự động đồng bộ sang thư mục repo git nếu khác đường dẫn
-    if (path.resolve(DATA_FILE) !== path.resolve(MIRROR_DATA_FILE)) {
+    // Tự động đồng bộ sang thư mục repo git nếu khác đường dẫn (chỉ trên Windows local)
+    if (MIRROR_DATA_FILE && path.resolve(DATA_FILE) !== path.resolve(MIRROR_DATA_FILE)) {
       setImmediate(() => {
         try {
           if (fs.existsSync(path.dirname(MIRROR_DATA_FILE))) {
@@ -323,10 +337,201 @@ function sendJson(res, statusCode, obj) {
   res.end(JSON.stringify(obj));
 }
 
+// --- CÁC HÀM XÁC THỰC QUYỀN ADMIN ---
+function parseCookies(req) {
+  const cookies = {};
+  const header = req.headers.cookie;
+  if (!header) return cookies;
+  header.split(';').forEach(pair => {
+    const idx = pair.indexOf('=');
+    if (idx === -1) return;
+    const key = pair.slice(0, idx).trim();
+    const val = pair.slice(idx + 1).trim();
+    try { cookies[key] = decodeURIComponent(val); } catch (e) { cookies[key] = val; }
+  });
+  return cookies;
+}
+
+function createSessionToken() {
+  const exp = Date.now() + 30 * 24 * 60 * 60 * 1000;
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(String(exp)).digest('hex');
+  return `${exp}.${sig}`;
+}
+
+function isAdminAuthenticated(req) {
+  if (!ADMIN_PASSWORD) return true;
+  const cookies = parseCookies(req);
+  const token = cookies[ADMIN_COOKIE_NAME];
+  if (!token) return false;
+  const parts = token.split('.');
+  if (parts.length !== 2) return false;
+  const [expStr, sigHex] = parts;
+  const exp = Number(expStr);
+  if (!Number.isFinite(exp) || exp <= Date.now()) return false;
+  const expectedHex = crypto.createHmac('sha256', SESSION_SECRET).update(expStr).digest('hex');
+  try {
+    const a = Buffer.from(sigHex, 'hex');
+    const b = Buffer.from(expectedHex, 'hex');
+    if (a.length !== b.length || a.length === 0) return false;
+    return crypto.timingSafeEqual(a, b);
+  } catch (e) {
+    return false;
+  }
+}
+
+function verifyPassword(input) {
+  if (!ADMIN_PASSWORD) return true;
+  const a = crypto.createHash('sha256').update(String(input || '')).digest();
+  const b = crypto.createHash('sha256').update(ADMIN_PASSWORD).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+function isHttpsRequest(req) {
+  const xfProto = String(req.headers['x-forwarded-proto'] || '').toLowerCase();
+  return xfProto.includes('https') || !!(req.socket && req.socket.encrypted);
+}
+
+function escapeHtmlText(str) {
+  return String(str || '').replace(/[&<>"']/g, ch => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+  ));
+}
+
+function renderAdminLoginPage(errorMsg = '') {
+  const errorBlock = errorMsg
+    ? `<div style="background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:12px 14px;border-radius:12px;font-size:13px;font-weight:600;margin-bottom:16px;text-align:center;">${escapeHtmlText(errorMsg)}</div>`
+    : '';
+  return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng nhập Admin • Cô Ba Cafe</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #312e81 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: #0f172a;
+    }
+    .card {
+      width: 100%;
+      max-width: 400px;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 32px 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    .badge {
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 14px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #d97706, #b45309);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      box-shadow: 0 10px 24px rgba(180, 83, 9, 0.3);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 800;
+      text-align: center;
+      color: #0f172a;
+    }
+    .sub {
+      margin: 0 0 22px;
+      font-size: 13px;
+      color: #64748b;
+      text-align: center;
+      line-height: 1.45;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    input[type="password"] {
+      width: 100%;
+      padding: 13px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      margin-bottom: 16px;
+    }
+    input[type="password"]:focus {
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+    button {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
+    }
+    button:hover { opacity: 0.94; }
+    .links {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      font-size: 13px;
+    }
+    .links a {
+      color: #4f46e5;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .links a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">☕</div>
+    <h1>Quản trị Cô Ba Cafe</h1>
+    <p class="sub">Khu vực chỉnh sửa đơn hàng &amp; sổ nợ công ty.<br>Vui lòng nhập mật khẩu Admin để tiếp tục.</p>
+    ${errorBlock}
+    <form method="POST" action="/admin/login">
+      <label for="password">Mật khẩu Admin</label>
+      <input id="password" type="password" name="password" placeholder="Nhập mật khẩu..." autofocus required>
+      <button type="submit">Đăng nhập</button>
+    </form>
+    <div class="links">
+      <a href="/">← Trang đặt nước</a>
+      <a href="/sono">Xem sổ nợ →</a>
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
 // Tạo HTTP Server
 const server = http.createServer((req, res) => {
   const parsedUrl = url.parse(req.url, true);
-  const pathname = parsedUrl.pathname;
+  const rawPath = parsedUrl.pathname || '/';
+  const pathname = (rawPath.length > 1 && rawPath.endsWith('/')) ? rawPath.slice(0, -1) : rawPath;
   const method = req.method;
 
   // Xử lý CORS preflight
@@ -335,6 +540,66 @@ const server = http.createServer((req, res) => {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type'
+    });
+    return res.end();
+  }
+
+  // --- 0. XÁC THỰC ADMIN (/admin/login & /admin/logout) ---
+  if (pathname === '/admin/login' && method === 'POST') {
+    let body = '';
+    req.on('data', chunk => body += chunk);
+    req.on('end', () => {
+      let pw = '';
+      const contentType = String(req.headers['content-type'] || '').toLowerCase();
+      try {
+        if (contentType.includes('application/json')) {
+          pw = (JSON.parse(body || '{}').password) || '';
+        } else {
+          pw = new URLSearchParams(body).get('password') || '';
+        }
+      } catch (e) {
+        pw = '';
+      }
+
+      if (verifyPassword(pw)) {
+        const cookieParts = [
+          `${ADMIN_COOKIE_NAME}=${createSessionToken()}`,
+          'Path=/',
+          'HttpOnly',
+          'SameSite=Lax',
+          'Max-Age=2592000'
+        ];
+        if (isHttpsRequest(req)) cookieParts.push('Secure');
+        res.writeHead(302, {
+          'Set-Cookie': cookieParts.join('; '),
+          'Location': '/admin',
+          'Cache-Control': 'no-store'
+        });
+        return res.end();
+      } else {
+        res.writeHead(401, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store'
+        });
+        return res.end(renderAdminLoginPage('Mật khẩu chưa đúng, vui lòng thử lại!'));
+      }
+    });
+    return;
+  }
+
+  if (pathname === '/admin/logout' && (method === 'GET' || method === 'POST')) {
+    const cookieParts = [
+      `${ADMIN_COOKIE_NAME}=`,
+      'Path=/',
+      'HttpOnly',
+      'SameSite=Lax',
+      'Max-Age=0'
+    ];
+    if (isHttpsRequest(req)) cookieParts.push('Secure');
+    res.writeHead(302, {
+      'Set-Cookie': cookieParts.join('; '),
+      'Location': '/admin',
+      'Cache-Control': 'no-store'
     });
     return res.end();
   }
@@ -352,6 +617,10 @@ const server = http.createServer((req, res) => {
 
   // --- 2. GIAO DIỆN APP CHÍNH (ADMIN / SỔ NỢ) ---
   if (pathname === '/admin' || pathname === '/app' || pathname === '/App_DatNuoc_TinhTien_CongTy.html') {
+    if (!isAdminAuthenticated(req)) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(renderAdminLoginPage());
+    }
     if (fs.existsSync(ADMIN_HTML_FILE)) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
       return fs.createReadStream(ADMIN_HTML_FILE).pipe(res);
@@ -367,10 +636,10 @@ const server = http.createServer((req, res) => {
       try {
         let html = fs.readFileSync(PUBLIC_VIEWER_HTML_FILE, 'utf8');
         const db = readDatabase();
-        html = html.replace(/let ordersData = \{.*?\};/s, `let ordersData = ${JSON.stringify(db.ordersData || {})};`);
-        html = html.replace(/let membersList = \[.*?\];/s, `let membersList = ${JSON.stringify(db.members || [])};`);
-        html = html.replace(/let memberAliases = \{.*?\};/s, `let memberAliases = ${JSON.stringify(db.memberAliases || {})};`);
-        html = html.replace(/let salaryCyclesPaid = \{.*?\};/s, `let salaryCyclesPaid = ${JSON.stringify(db.salaryCyclesPaid || {})};`);
+        html = html.replace(/let ordersData = \{.*?\};/s, () => `let ordersData = ${JSON.stringify(db.ordersData || {})};`);
+        html = html.replace(/let membersList = \[.*?\];/s, () => `let membersList = ${JSON.stringify(db.members || [])};`);
+        html = html.replace(/let memberAliases = \{.*?\};/s, () => `let memberAliases = ${JSON.stringify(db.memberAliases || {})};`);
+        html = html.replace(/let salaryCyclesPaid = \{.*?\};/s, () => `let salaryCyclesPaid = ${JSON.stringify(db.salaryCyclesPaid || {})};`);
         res.writeHead(200, {
           'Content-Type': 'text/html; charset=utf-8',
           'Cache-Control': 'no-cache',
@@ -384,6 +653,21 @@ const server = http.createServer((req, res) => {
     } else {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       return res.end('Chưa tìm thấy file Xem_So_No_Cong_Ty.html');
+    }
+  }
+
+  // --- 2.4. PHỤC VỤ ẢNH QR CHUYỂN KHOẢN (/qr_tranngocdao.jpg) ---
+  if (pathname === '/qr_tranngocdao.jpg') {
+    if (fs.existsSync(QR_IMAGE_FILE)) {
+      res.writeHead(200, {
+        'Content-Type': 'image/jpeg',
+        'Cache-Control': 'public, max-age=86400',
+        'Access-Control-Allow-Origin': '*'
+      });
+      return fs.createReadStream(QR_IMAGE_FILE).pipe(res);
+    } else {
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      return res.end('QR image not found');
     }
   }
 
@@ -408,14 +692,32 @@ const server = http.createServer((req, res) => {
 
   // --- 3. API: LẤY THÔNG TIN KẾT NỐI SERVER ---
   if (pathname === '/api/info' && method === 'GET') {
+    const hostHeader = (req.headers.host || '').trim();
+    const isLocalHost = !hostHeader || /^(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(hostHeader);
+    if (!isLocalHost) {
+      const proto = (req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || 'https';
+      const origin = `${proto}://${hostHeader}`;
+      return sendJson(res, 200, {
+        ip: hostHeader,
+        port: '',
+        clientUrl: `${origin}/`,
+        adminUrl: `${origin}/admin`,
+        adminLocalUrl: `${origin}/admin`,
+        sonoUrl: `${origin}/sono`,
+        isOnline: true
+      });
+    }
     const ip = getLocalIpAddress();
-    const port = server.address().port;
+    const addr = server.address();
+    const port = (addr && typeof addr === 'object' && addr.port) ? addr.port : PORT;
     return sendJson(res, 200, {
       ip: ip,
       port: port,
       clientUrl: `http://${ip}:${port}/`,
       adminUrl: `http://${ip}:${port}/admin`,
-      adminLocalUrl: `http://localhost:${port}/admin`
+      adminLocalUrl: `http://localhost:${port}/admin`,
+      sonoUrl: `http://${ip}:${port}/sono`,
+      isOnline: false
     });
   }
 
@@ -450,7 +752,7 @@ const server = http.createServer((req, res) => {
           return sendJson(res, 400, { success: false, error: 'Thiếu thông tin người đặt hoặc danh sách món!' });
         }
 
-        const orderDate = date || new Date().toISOString().split('T')[0];
+        const orderDate = date || new Date(Date.now() + 7 * 3600 * 1000).toISOString().split('T')[0];
         const [yyyy, mm, ddStr] = orderDate.split('-');
         const monthKey = `${yyyy}-${mm}`;
         const dayNum = parseInt(ddStr);
@@ -573,6 +875,9 @@ const server = http.createServer((req, res) => {
 
   // --- 6.2. API: XÓA NHÂN VIÊN (POST /api/member/delete) ---
   if (pathname === '/api/member/delete' && method === 'POST') {
+    if (!isAdminAuthenticated(req)) {
+      return sendJson(res, 401, { success: false, error: 'Chưa đăng nhập quyền Admin. Vui lòng mở /admin để đăng nhập!' });
+    }
     let body = '';
     req.on('data', chunk => body += chunk);
     req.on('end', () => {
@@ -600,6 +905,9 @@ const server = http.createServer((req, res) => {
 
   // --- 6.3. API: XÓA 1 MÓN ĐÃ ĐẶT (POST /api/order/delete_item) ---
   if (pathname === '/api/order/delete_item' && method === 'POST') {
+    if (!isAdminAuthenticated(req)) {
+      return sendJson(res, 401, { success: false, error: 'Chưa đăng nhập quyền Admin. Vui lòng mở /admin để đăng nhập!' });
+    }
     let body = '';
     req.on('data', chunk => body += chunk);
     req.on('end', () => {
@@ -643,6 +951,9 @@ const server = http.createServer((req, res) => {
 
   // --- 6.35. API: CẬP NHẬT / CHUYỂN NGƯỜI 1 MÓN ĐÃ ĐẶT (POST /api/order/update_item) ---
   if (pathname === '/api/order/update_item' && method === 'POST') {
+    if (!isAdminAuthenticated(req)) {
+      return sendJson(res, 401, { success: false, error: 'Chưa đăng nhập quyền Admin. Vui lòng mở /admin để đăng nhập!' });
+    }
     let body = '';
     req.on('data', chunk => body += chunk);
     req.on('end', () => {
@@ -722,6 +1033,9 @@ const server = http.createServer((req, res) => {
 
   // --- 6.38. API: XÓA TRỐNG 1 Ô NGÀY CỦA 1 NHÂN VIÊN TRÊN SỔ NỢ (POST /api/order/clear_member_day) ---
   if (pathname === '/api/order/clear_member_day' && method === 'POST') {
+    if (!isAdminAuthenticated(req)) {
+      return sendJson(res, 401, { success: false, error: 'Chưa đăng nhập quyền Admin. Vui lòng mở /admin để đăng nhập!' });
+    }
     let body = '';
     req.on('data', chunk => body += chunk);
     req.on('end', () => {
@@ -761,6 +1075,9 @@ const server = http.createServer((req, res) => {
 
   // --- 6.4. API: XÓA TOÀN BỘ ĐƠN CỦA 1 NGÀY (POST /api/order/clear_day) ---
   if (pathname === '/api/order/clear_day' && method === 'POST') {
+    if (!isAdminAuthenticated(req)) {
+      return sendJson(res, 401, { success: false, error: 'Chưa đăng nhập quyền Admin. Vui lòng mở /admin để đăng nhập!' });
+    }
     let body = '';
     req.on('data', chunk => body += chunk);
     req.on('end', () => {
@@ -803,6 +1120,9 @@ const server = http.createServer((req, res) => {
 
   // --- 7. API: APP CHÍNH LƯU TOÀN BỘ STATE (POST /api/save_all) ---
   if (pathname === '/api/save_all' && method === 'POST') {
+    if (!isAdminAuthenticated(req)) {
+      return sendJson(res, 401, { success: false, error: 'Chưa đăng nhập quyền Admin. Vui lòng mở /admin để đăng nhập!' });
+    }
     let body = '';
     req.on('data', chunk => body += chunk);
     req.on('end', () => {
@@ -990,14 +1310,17 @@ const server = http.createServer((req, res) => {
   res.end('Không tìm thấy trang yêu cầu (404 Not Found)');
 });
 
-// Khởi chạy server
+// Khởi chạy server (hỗ trợ cả LAN nội bộ Windows và cPanel Passenger/LiteSpeed)
 const PORT = process.env.PORT || DEFAULT_PORT;
-server.listen(PORT, '0.0.0.0', () => {
+const isPassenger = typeof PhusionPassenger !== 'undefined' || !!process.env.PASSENGER_APP_ENV || !!process.env.LSNODE_SOCKET;
+
+function onServerReady() {
   const localIp = getLocalIpAddress();
   console.log('\n================================================================');
   console.log('       CÔ BA CAFE & TRÀ SỮA - HỆ THỐNG ĐẶT NƯỚC CÔNG TY        ');
   console.log('================================================================');
-  console.log(`[+] MÁY CHỦ LAN ĐANG CHẠY TẠI CỔNG : ${PORT}`);
+  console.log(`[+] MÁY CHỦ ĐANG CHẠY TẠI CỔNG     : ${PORT}`);
+  console.log(`[+] CHẾ ĐỘ BẢO VỆ /ADMIN           : ${ADMIN_PASSWORD ? 'BẬT (Mật khẩu)' : 'TẮT (LAN nội bộ)'}`);
   console.log('');
   console.log(`👉 [1] LINK CHO MỌI NGƯỜI ĐẶT NƯỚC (Gửi qua Zalo công ty):`);
   console.log(`       http://${localIp}:${PORT}/`);
@@ -1007,11 +1330,17 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`       http://localhost:${PORT}/admin`);
   console.log(`       hoặc: http://${localIp}:${PORT}/admin`);
   console.log('================================================================\n');
-});
+}
+
+if (isPassenger) {
+  server.listen(PORT, onServerReady);
+} else {
+  server.listen(PORT, '0.0.0.0', onServerReady);
+}
 
 // Xử lý khi lỗi cổng bị chiếm
 server.on('error', (err) => {
-  if (err.code === 'EADDRINUSE') {
+  if (err.code === 'EADDRINUSE' && !isPassenger && !process.env.PORT) {
     console.warn(`Cổng ${PORT} đang bận, thử chạy với cổng ${Number(PORT) + 1}...`);
     server.listen(Number(PORT) + 1, '0.0.0.0');
   } else {

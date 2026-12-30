@@ -1,0 +1,10 @@
+{
+  "name": "coba-cafe-app",
+  "version": "1.0.0",
+  "description": "Co Ba Cafe - He thong dat nuoc & so no noi bo",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {}
+}
