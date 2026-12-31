@@ -106,10 +106,16 @@
             </div>
           </div>
         </div>
-        <button type="button" onclick="toggleMemberPicker(true)" class="text-xs font-bold text-orange-600 hover:text-orange-700 bg-white hover:bg-orange-50 px-3 py-1.5 rounded-xl border border-orange-200 shadow-2xs transition flex items-center gap-1">
+        <button type="button" onclick="toggleMemberPicker(true)" class="text-xs font-bold text-orange-600 hover:text-orange-700 bg-white hover:bg-orange-50 px-3 py-1.5 rounded-xl border border-orange-200 shadow-2xs transition flex items-center gap-1 shrink-0">
           <i class="fa-solid fa-repeat text-[10px]"></i>
           <span>Đổi tên</span>
         </button>
+      </div>
+
+      <!-- Banner thông báo những ly người này ĐÃ ĐẶT hôm nay -->
+      <div id="todayAlreadyOrderedBanner" class="hidden p-3 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs text-emerald-900 flex items-start gap-2.5">
+        <i class="fa-solid fa-circle-check text-emerald-600 text-sm mt-0.5 shrink-0"></i>
+        <div id="todayAlreadyOrderedText" class="leading-relaxed"></div>
       </div>
 
       <!-- Khung danh sách chọn nhân viên -->
@@ -192,31 +198,31 @@
   </main>
 
   <!-- THANH GIỎ HÀNG NỔI CỐ ĐỊNH PHÍA DƯỚI (STICKY BOTTOM CART) -->
-  <div id="floatingCartBar" class="fixed bottom-0 left-0 right-0 z-30 p-3 sm:p-4 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-2xl transition-all duration-300">
-    <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
-      <div class="cursor-pointer flex items-center gap-3" onclick="openCartModal()">
-        <div class="relative w-11 h-11 rounded-2xl bg-gradient-to-tr from-orange-500 to-amber-500 text-white flex items-center justify-center text-lg shadow-md shadow-orange-500/30 ring-2 ring-white">
+  <div id="floatingCartBar" class="fixed bottom-0 left-0 right-0 z-30 p-2.5 sm:p-4 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-2xl transition-all duration-300">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
+      <div class="cursor-pointer flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1" onclick="openCartModal()">
+        <div class="relative w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-tr from-orange-500 to-amber-500 text-white flex items-center justify-center text-base sm:text-lg shadow-md shadow-orange-500/30 ring-2 ring-white shrink-0">
           <i class="fa-solid fa-bag-shopping"></i>
           <span id="cartCountBadge" class="absolute -top-1.5 -right-1.5 bg-rose-600 text-white text-[11px] font-black w-5 h-5 rounded-full flex items-center justify-center ring-2 ring-white shadow-xs">
             0
           </span>
         </div>
-        <div>
-          <div class="text-xs text-slate-500 font-semibold flex items-center gap-1.5">
+        <div class="min-w-0">
+          <div class="text-[11px] sm:text-xs text-slate-500 font-semibold truncate">
             <span>Đơn của:</span>
             <strong id="cartMemberName" class="text-slate-800 font-extrabold">Chưa chọn</strong>
           </div>
-          <div class="text-base sm:text-lg font-black text-orange-600 font-mono" id="cartTotalPrice">
+          <div class="text-sm sm:text-lg font-black text-orange-600 font-mono truncate" id="cartTotalPrice">
             0 đ
           </div>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="openCartModal()" class="px-3.5 py-2.5 rounded-2xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
-          Xem giỏ (<span id="cartQtySummary">0</span>)
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button type="button" onclick="openCartModal()" class="px-2.5 sm:px-3.5 py-2.5 rounded-2xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition shrink-0 whitespace-nowrap">
+          Giỏ (<span id="cartQtySummary">0</span>)
         </button>
-        <button type="button" onclick="submitOrderToServer()" id="btnSubmitOrder" class="px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-black text-white bg-gradient-to-r from-orange-500 via-orange-600 to-amber-600 hover:from-orange-600 hover:to-amber-700 shadow-md shadow-orange-500/30 transition flex items-center gap-2">
+        <button type="button" onclick="openConfirmOrderModal()" id="btnSubmitOrder" class="px-3.5 sm:px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-black text-white bg-gradient-to-r from-orange-500 via-orange-600 to-amber-600 hover:from-orange-600 hover:to-amber-700 shadow-md shadow-orange-500/30 transition flex items-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap">
           <span>Xác Nhận Đặt</span>
           <i class="fa-solid fa-arrow-right text-xs"></i>
         </button>
@@ -337,35 +343,45 @@
     </div>
   </div>
 
-  <!-- MODAL 2: XEM LẠI GIỎ HÀNG (CART REVIEW) -->
+  <!-- MODAL 2: XÁC NHẬN ĐƠN ĐẶT NƯỚC (CART REVIEW & DUPLICATE WARNING) -->
   <div id="cartModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4 hidden">
     <div class="bg-white rounded-3xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
       
-      <div class="p-4 bg-gradient-to-r from-amber-950 via-orange-950 to-amber-900 text-white flex items-center justify-between">
-        <h3 class="text-base font-black flex items-center gap-2">
-          <i class="fa-solid fa-bag-shopping text-orange-400"></i>
-          <span>Giỏ Hàng Đặt Nước</span>
-        </h3>
-        <button onclick="closeModal('cartModal')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-sm transition">
+      <div class="p-4 bg-gradient-to-r from-amber-950 via-orange-950 to-amber-900 text-white flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 class="text-base font-black flex items-center gap-2">
+            <i class="fa-solid fa-bag-shopping text-orange-400"></i>
+            <span>Xác Nhận Đơn Đặt Nước</span>
+          </h3>
+          <p class="text-[11px] text-amber-200/90 mt-0.5 truncate">Đặt cho: <strong id="cartModalMemberLabel" class="text-white">Chưa chọn</strong></p>
+        </div>
+        <button type="button" onclick="closeModal('cartModal')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-sm transition shrink-0">
           <i class="fa-solid fa-xmark"></i>
         </button>
+      </div>
+
+      <!-- Cảnh báo nếu hôm nay nhân viên đã có đơn rồi -->
+      <div id="cartDuplicateWarningBox" class="hidden mx-4 mt-3 p-3 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-900 text-xs font-bold flex items-start gap-2">
+        <i class="fa-solid fa-triangle-exclamation text-amber-600 text-sm mt-0.5 shrink-0"></i>
+        <div id="cartDuplicateWarningText" class="leading-relaxed"></div>
       </div>
 
       <div class="p-4 overflow-y-auto space-y-2.5 flex-grow" id="cartItemListContainer">
         <!-- Render qua JS -->
       </div>
 
-      <div class="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-3">
-        <div>
+      <div class="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2.5">
+        <div class="min-w-0">
           <span class="text-[10px] text-slate-400 block font-semibold uppercase">Tổng thanh toán:</span>
           <span class="text-lg font-black text-orange-600 font-mono" id="cartModalTotalPrice">0 đ</span>
         </div>
-        <div class="flex items-center gap-2">
-          <button onclick="clearCart()" class="px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-xl border border-rose-200 transition">
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="clearCart()" class="px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-xl border border-rose-200 transition whitespace-nowrap">
             Xóa hết
           </button>
-          <button type="button" id="btnSubmitCartModal" onclick="closeModal('cartModal'); submitOrderToServer();" class="px-5 py-2.5 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white rounded-2xl text-xs sm:text-sm font-black shadow-md shadow-orange-500/30 transition">
-            Xác Nhận Gửi
+          <button type="button" id="btnSubmitCartModal" onclick="submitOrderToServer()" class="px-4 sm:px-5 py-2.5 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white rounded-2xl text-xs sm:text-sm font-black shadow-md shadow-orange-500/30 transition flex items-center gap-1.5 whitespace-nowrap">
+            <span>Xác Nhận Gửi Đơn</span>
+            <i class="fa-solid fa-paper-plane text-xs"></i>
           </button>
         </div>
       </div>
@@ -692,7 +708,63 @@
 
       renderMemberBadges(document.getElementById('memberSearchInput').value);
       renderUserFavorites(name);
+      renderMemberTodayOrderedBanner(name);
       updateCartUI();
+    }
+
+    function getTodayDateParts() {
+      const now = new Date();
+      const yyyy = String(now.getFullYear());
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      return {
+        yyyy,
+        mm,
+        dd,
+        monthKey: `${yyyy}-${mm}`,
+        dayNum: parseInt(dd, 10),
+        todayStr: `${yyyy}-${mm}-${dd}`
+      };
+    }
+
+    function getMemberTodayOrders(memberName) {
+      if (!memberName || !appData.ordersData) return [];
+      const { monthKey, dayNum } = getTodayDateParts();
+      const mObj = appData.ordersData[monthKey]?.[memberName];
+      if (!mObj || !mObj.items) return [];
+      const list = mObj.items[dayNum] || mObj.items[String(dayNum)] || [];
+      return Array.isArray(list) ? list : [];
+    }
+
+    function formatTodayOrdersSummary(items) {
+      return items.map(it => {
+        const qty = parseInt(it.qty) || 1;
+        const note = it.note ? ` [${it.note}]` : '';
+        return `${qty}x ${it.name}${note}`;
+      }).join(', ');
+    }
+
+    function renderMemberTodayOrderedBanner(memberName) {
+      const banner = document.getElementById('todayAlreadyOrderedBanner');
+      const textEl = document.getElementById('todayAlreadyOrderedText');
+      if (!banner || !textEl) return;
+
+      const todayItems = getMemberTodayOrders(memberName);
+      if (!todayItems || todayItems.length === 0) {
+        banner.classList.add('hidden');
+        textEl.innerHTML = '';
+        return;
+      }
+
+      let totalCups = 0;
+      let totalMoney = 0;
+      todayItems.forEach(it => {
+        totalCups += (parseInt(it.qty) || 1);
+        totalMoney += (parseInt(it.total) || 0);
+      });
+
+      textEl.innerHTML = `<strong>Hôm nay ${memberName} đã đặt ${totalCups} ly (${formatVND(totalMoney)}):</strong> ${formatTodayOrdersSummary(todayItems)}.`;
+      banner.classList.remove('hidden');
     }
 
     function toggleMemberPicker(forceOpen = false) {
@@ -776,13 +848,30 @@
             ${toppingBadge}
             ${noteBadge}
           </div>
-          <button type="button" onclick="quickAddCombinedFavToCart('${memberName}', ${idx})" class="px-3 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white shadow-xs transition flex items-center gap-1.5 shrink-0 active:scale-95" title="Đặt ngay món này không cần chọn lại">
-            <i class="fa-solid fa-bolt-lightning text-[11px]"></i>
-            <span>Đặt Ngay</span>
+          <button type="button" onclick="quickAddCombinedFavToCart('${memberName}', ${idx})" class="px-3 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white shadow-xs transition flex items-center gap-1.5 shrink-0 active:scale-95" title="Thêm nhanh món này vào giỏ hàng">
+            <i class="fa-solid fa-plus text-[11px]"></i>
+            <span>+ Chọn</span>
           </button>
         `;
         container.appendChild(card);
       });
+    }
+
+    function addItemToCartSmart(itemObj) {
+      const topKey = (itemObj.toppings || []).join(',');
+      const noteKey = (itemObj.note || '').trim().toLowerCase();
+      const existing = cart.find(it =>
+        it.name === itemObj.name &&
+        (it.note || '').trim().toLowerCase() === noteKey &&
+        (it.toppings || []).join(',') === topKey
+      );
+      if (existing) {
+        existing.qty += (parseInt(itemObj.qty) || 1);
+        existing.total = existing.singlePrice * existing.qty;
+      } else {
+        cart.push(itemObj);
+      }
+      return cart.reduce((sum, it) => sum + (parseInt(it.qty) || 1), 0);
     }
 
     function quickAddCombinedFavToCart(memberName, idx) {
@@ -797,7 +886,7 @@
       if (!fav) return;
 
       const singlePrice = fav.price + (fav.toppingsPrice || 0);
-      cart.push({
+      const totalCupsInCart = addItemToCartSmart({
         name: fav.name,
         basePrice: fav.price,
         toppings: fav.toppings || [],
@@ -809,7 +898,7 @@
       });
 
       updateCartUI();
-      showToast(`⚡ Đã thêm 1 ly "${fav.name}" vào giỏ! Bấm "Xác Nhận Đặt" bên dưới để gửi.`, "success");
+      showToast(`⚡ Đã thêm "${fav.name}" vào giỏ (đang có ${totalCupsInCart} ly). Bấm "Xác Nhận Đặt" bên dưới để gửi!`, "success");
     }
 
     function quickAddFavoriteToCart(memberName, favId) {
@@ -1055,7 +1144,7 @@
       const singlePrice = base + topCost;
       const total = singlePrice * qty;
 
-      cart.push({
+      const totalCupsInCart = addItemToCartSmart({
         name: currentDrinkForModal.name,
         basePrice: base,
         toppings: selectedToppings,
@@ -1069,7 +1158,7 @@
 
       closeModal('customizeModal');
       updateCartUI();
-      showToast(`Đã thêm ${qty} ly "${currentDrinkForModal.name}" vào giỏ!`, "success");
+      showToast(`Đã thêm ${qty} ly "${currentDrinkForModal.name}" vào giỏ (đang có ${totalCupsInCart} ly)!`, "success");
     }
 
     /* 6. GIỎ HÀNG & REVIEW */
@@ -1095,8 +1184,51 @@
       }
     }
 
+    function openConfirmOrderModal() {
+      if (!selectedMember) {
+        showToast("Vui lòng chọn Tên của bạn ở Bước 1!", "warning");
+        toggleMemberPicker(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (cart.length === 0) {
+        showToast("Giỏ hàng đang trống! Vui lòng chọn ít nhất 1 ly.", "warning");
+        return;
+      }
+      openCartModal();
+    }
+
     function openCartModal() {
       const container = document.getElementById('cartItemListContainer');
+      const memberLabel = document.getElementById('cartModalMemberLabel');
+      const warnBox = document.getElementById('cartDuplicateWarningBox');
+      const warnText = document.getElementById('cartDuplicateWarningText');
+      const submitModalBtn = document.getElementById('btnSubmitCartModal');
+
+      if (memberLabel) memberLabel.innerText = selectedMember || 'Chưa chọn';
+
+      if (warnBox && warnText) {
+        const todayItems = getMemberTodayOrders(selectedMember);
+        if (todayItems.length > 0) {
+          const totalCups = todayItems.reduce((s, it) => s + (parseInt(it.qty) || 1), 0);
+          warnText.innerHTML = `Lưu ý: Hôm nay ${selectedMember} ĐÃ CÓ ${totalCups} ly (${formatTodayOrdersSummary(todayItems)}). Chỉ bấm "Xác Nhận Gửi Đơn" nếu bạn muốn đặt THÊM ly nữa!`;
+          warnBox.classList.remove('hidden');
+        } else {
+          warnBox.classList.add('hidden');
+          warnText.innerHTML = '';
+        }
+      }
+
+      if (submitModalBtn && !isSubmittingOrder) {
+        if (cart.length === 0) {
+          submitModalBtn.disabled = true;
+          submitModalBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        } else {
+          submitModalBtn.disabled = false;
+          submitModalBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+      }
+
       container.innerHTML = '';
 
       if (cart.length === 0) {
@@ -1200,8 +1332,7 @@
       }
 
       try {
-        const _now = new Date();
-        const todayStr = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, '0')}-${String(_now.getDate()).padStart(2, '0')}`;
+        const { todayStr } = getTodayDateParts();
         const clientRequestId = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
 
         const payload = {
@@ -1237,7 +1368,21 @@
         }
 
         if (isSuccess) {
+          closeModal('cartModal');
+          const orderedMember = selectedMember;
           showSuccessModalAndAutoRedirect();
+          // Làm mới dữ liệu từ server để banner "Hôm nay đã đặt" cập nhật ngay
+          (async () => {
+            try {
+              const apiBase = getApiBase();
+              const r = await fetch(`${apiBase}/api/data?t=${Date.now()}`);
+              if (r.ok) {
+                const d = await r.json();
+                if (d.ordersData) appData.ordersData = d.ordersData;
+                renderMemberTodayOrderedBanner(orderedMember);
+              }
+            } catch (e) {}
+          })();
         }
       } finally {
         isSubmittingOrder = false;
