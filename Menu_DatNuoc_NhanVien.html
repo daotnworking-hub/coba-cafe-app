@@ -364,7 +364,7 @@
           <button onclick="clearCart()" class="px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-xl border border-rose-200 transition">
             Xóa hết
           </button>
-          <button onclick="closeModal('cartModal'); submitOrderToServer();" class="px-5 py-2.5 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white rounded-2xl text-xs sm:text-sm font-black shadow-md shadow-orange-500/30 transition">
+          <button type="button" id="btnSubmitCartModal" onclick="closeModal('cartModal'); submitOrderToServer();" class="px-5 py-2.5 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white rounded-2xl text-xs sm:text-sm font-black shadow-md shadow-orange-500/30 transition">
             Xác Nhận Gửi
           </button>
         </div>
@@ -489,6 +489,8 @@
     let cart = []; // Array of { name, basePrice, toppings: [], toppingsPrice: 0, singlePrice: 0, qty: 1, note: '', total: 0 }
     let currentDrinkForModal = null;
     let countdownTimer = null;
+    let isSubmittingOrder = false;
+    let lastQuickAddAt = 0;
 
     const CATEGORIES = {
       'ALL': 'Tất cả món',
@@ -784,6 +786,10 @@
     }
 
     function quickAddCombinedFavToCart(memberName, idx) {
+      const now = Date.now();
+      if (now - lastQuickAddAt < 500) return;
+      lastQuickAddAt = now;
+
       if (!selectedMember) {
         selectMember(memberName);
       }
@@ -803,7 +809,7 @@
       });
 
       updateCartUI();
-      showToast(`⚡ Đã thêm 1 ly "${fav.name}" vào giỏ!`, "success");
+      showToast(`⚡ Đã thêm 1 ly "${fav.name}" vào giỏ! Bấm "Xác Nhận Đặt" bên dưới để gửi.`, "success");
     }
 
     function quickAddFavoriteToCart(memberName, favId) {
@@ -1022,6 +1028,10 @@
     }
 
     function confirmAddDrinkToCart() {
+      const now = Date.now();
+      if (now - lastQuickAddAt < 500) return;
+      lastQuickAddAt = now;
+
       if (!currentDrinkForModal) return;
 
       const base = currentDrinkForModal.price;
@@ -1157,8 +1167,10 @@
       showToast("Đã dọn sạch giỏ hàng", "info");
     }
 
-    /* 7. GỬI ĐƠN LÊN MÁY CHỦ */
+    /* 7. GỬI ĐƠN LÊN MÁY CHỦ (CHỐNG DOUBLE CLICK / GỬI TRÙNG) */
     async function submitOrderToServer() {
+      if (isSubmittingOrder) return;
+
       if (!selectedMember) {
         showToast("Vui lòng chọn Tên của bạn ở Bước 1!", "warning");
         toggleMemberPicker(true);
@@ -1171,42 +1183,74 @@
         return;
       }
 
-      const _now = new Date();
-      const todayStr = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, '0')}-${String(_now.getDate()).padStart(2, '0')}`;
+      isSubmittingOrder = true;
+      const btnMain = document.getElementById('btnSubmitOrder');
+      const btnCart = document.getElementById('btnSubmitCartModal');
+      const origMainHtml = btnMain ? btnMain.innerHTML : '';
+      const origCartHtml = btnCart ? btnCart.innerHTML : '';
+      if (btnMain) {
+        btnMain.disabled = true;
+        btnMain.classList.add('opacity-70', 'cursor-wait');
+        btnMain.innerHTML = '<i class="fa-solid fa-spinner animate-spin text-xs"></i><span>Đang gửi...</span>';
+      }
+      if (btnCart) {
+        btnCart.disabled = true;
+        btnCart.classList.add('opacity-70', 'cursor-wait');
+        btnCart.innerHTML = '<i class="fa-solid fa-spinner animate-spin text-xs"></i><span>Đang gửi...</span>';
+      }
 
-      const payload = {
-        member: selectedMember,
-        items: cart,
-        date: todayStr
-      };
-
-      let isSuccess = false;
       try {
-        const apiBase = getApiBase();
-        const res = await fetch(`${apiBase}/api/order`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
+        const _now = new Date();
+        const todayStr = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, '0')}-${String(_now.getDate()).padStart(2, '0')}`;
+        const clientRequestId = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
 
-        if (res.ok) {
-          const result = await res.json();
-          if (result.success) {
-            isSuccess = true;
+        const payload = {
+          member: selectedMember,
+          items: cart,
+          date: todayStr,
+          clientRequestId: clientRequestId
+        };
+
+        let isSuccess = false;
+        try {
+          const apiBase = getApiBase();
+          const res = await fetch(`${apiBase}/api/order`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (res.ok) {
+            const result = await res.json();
+            if (result.success) {
+              isSuccess = true;
+            }
           }
+        } catch (err) {
+          console.warn('Lỗi mạng nội bộ, chuyển sang lưu LocalStorage:', err);
         }
-      } catch (err) {
-        console.warn('Lỗi mạng nội bộ, chuyển sang lưu LocalStorage:', err);
-      }
 
-      // Fallback nếu máy offline
-      if (!isSuccess) {
-        saveOrderToLocalStorage(payload);
-        isSuccess = true;
-      }
+        // Fallback nếu máy offline
+        if (!isSuccess) {
+          saveOrderToLocalStorage(payload);
+          isSuccess = true;
+        }
 
-      if (isSuccess) {
-        showSuccessModalAndAutoRedirect();
+        if (isSuccess) {
+          showSuccessModalAndAutoRedirect();
+        }
+      } finally {
+        isSubmittingOrder = false;
+        if (btnMain) {
+          btnMain.disabled = false;
+          btnMain.classList.remove('opacity-70', 'cursor-wait');
+          btnMain.innerHTML = origMainHtml;
+        }
+        if (btnCart) {
+          btnCart.disabled = false;
+          btnCart.classList.remove('opacity-70', 'cursor-wait');
+          btnCart.innerHTML = origCartHtml;
+        }
       }
     }
 

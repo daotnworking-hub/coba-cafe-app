@@ -36,6 +36,17 @@ const ADMIN_COOKIE_NAME = 'coba_admin_session';
 let dataVersion = Date.now();
 let lastBackupTime = 0;
 
+// Chống gửi đơn trùng / double-click phía server (Idempotency 60s & chữ ký giống hệt 5s)
+const recentOrderRequests = new Map();
+function pruneRecentOrderRequests() {
+  const now = Date.now();
+  for (const [k, entry] of recentOrderRequests.entries()) {
+    if (!entry || (now - entry.ts > 60000)) {
+      recentOrderRequests.delete(k);
+    }
+  }
+}
+
 // Tìm địa chỉ IP LAN (Wi-Fi hoặc Cáp mạng) của máy tính này
 function getLocalIpAddress() {
   const interfaces = os.networkInterfaces();
@@ -764,13 +775,35 @@ const server = http.createServer((req, res) => {
     req.on('end', () => {
       try {
         const payload = JSON.parse(body);
-        const { member, items, date, saveAsFavorite } = payload;
+        const { member, items, date, saveAsFavorite, clientRequestId } = payload;
 
         if (!member || !items || !Array.isArray(items) || items.length === 0) {
           return sendJson(res, 400, { success: false, error: 'Thiếu thông tin người đặt hoặc danh sách món!' });
         }
 
         const orderDate = date || new Date(Date.now() + 7 * 3600 * 1000).toISOString().split('T')[0];
+
+        // Kiểm tra chống gửi trùng (idempotency theo clientRequestId 60s & chống double-click 5s)
+        pruneRecentOrderRequests();
+        const reqKey = clientRequestId ? ('id:' + String(clientRequestId)) : null;
+        const sigItems = items.map(it => [
+          it.name || '',
+          parseInt(it.qty) || 1,
+          (it.note || '').trim(),
+          parseInt(it.total) || 0
+        ]);
+        const sigKey = 'sig:' + member + '|' + orderDate + '|' + JSON.stringify(sigItems);
+
+        const dupById = reqKey && recentOrderRequests.has(reqKey) ? recentOrderRequests.get(reqKey) : null;
+        const dupBySig = recentOrderRequests.has(sigKey) && (Date.now() - recentOrderRequests.get(sigKey).ts < 5000)
+          ? recentOrderRequests.get(sigKey)
+          : null;
+        const cachedDup = dupById || dupBySig;
+        if (cachedDup) {
+          console.log(`[CHỐNG TRÙNG ĐƠN] Bỏ qua yêu cầu gửi trùng cho ${member} (${orderDate})`);
+          return sendJson(res, 200, Object.assign({}, cachedDup.response, { deduplicated: true }));
+        }
+
         const [yyyy, mm, ddStr] = orderDate.split('-');
         const monthKey = `${yyyy}-${mm}`;
         const dayNum = parseInt(ddStr);
@@ -849,14 +882,19 @@ const server = http.createServer((req, res) => {
 
         console.log(`[ĐƠN MỚI] ${member} vừa đặt ${countCups} ly nước (Tổng: ${totalAdded.toLocaleString('vi-VN')} đ) ngày ${orderDate}!`);
 
-        return sendJson(res, 200, {
+        const respObj = {
           success: true,
           message: `Đã ghi nhận ${countCups} ly cho ${member}!`,
           member: member,
           cups: countCups,
           totalAmount: totalAdded,
           dataVersion: dataVersion
-        });
+        };
+        const nowTs = Date.now();
+        if (reqKey) recentOrderRequests.set(reqKey, { ts: nowTs, response: respObj });
+        recentOrderRequests.set(sigKey, { ts: nowTs, response: respObj });
+
+        return sendJson(res, 200, respObj);
 
       } catch (err) {
         console.error('Lỗi xử lý đơn hàng:', err);
